@@ -1,101 +1,121 @@
-# TUF Frost · Dotfiles
+<h1 align="center"><img src="docs/brand/banner.webp" width="100%" alt="TUF Frost · Dotfiles para Fedora"></h1>
 
-Mi escritorio en Fedora 45 para la ASUS TUF Gaming A16, con Hyprland en Lua y Lucid 1.21.2 sobre QuickShell.
+<p align="center">
+  <img src="docs/brand/stack.svg" width="494" alt="Fedora 45 · Hyprland · QuickShell · Lucid 1.21.2">
+</p>
 
-[Instalación](#antes-de-instalar) · [Módulos](#recuperar-el-escritorio) · [Fondos de Teto](#galería-personal) · [Spotifast](#spotifast) · [Restauración](#revertir-y-mantener)
+<p align="center">
+  <strong>Dos temas para un mismo escritorio.</strong><br>
+  Nueve módulos para personalizar Fedora en la ASUS TUF Gaming A16.
+</p>
+
+<p align="center">
+  <a href="README.en.md">English</a>　·　
+  <a href="#vistas-previas">Galería</a>　·　
+  <a href="#instalación">Instalación</a>　·　
+  <a href="#módulos">Módulos</a>　·　
+  <a href="docs/recuperacion.md#atajos">Atajos</a>　·　
+  <a href="#restauración">Restauración</a>
+</p>
 
 ## Vistas previas
 
-### Fuji · Modo global
+| Fuji · Modo global | Kasane Teto · Midnight Glass |
+| :---: | :---: |
+| [![Monte Fuji al anochecer con la barra de Lucid y el reproductor abierto](docs/previews/fuji.webp)](docs/previews/fuji.webp) | [![Kasane Teto en Tokio con el reproductor carmesí y el visualizador de Lucid](docs/previews/teto.webp)](docs/previews/teto.webp) |
+| Cristal lavanda y controles compactos | Acentos carmesí y portada panorámica |
 
-![Escritorio Fuji con el monte al anochecer, la barra de Lucid y el reproductor abierto sobre el lago](docs/previews/fuji.webp)
-
-### Kasane Teto · Midnight Glass
-
-![Escritorio Kasane Teto con fondo nocturno de Tokio, acentos carmesí y el visualizador del reproductor de Lucid](docs/previews/teto.webp)
-
-Estas vistas muestran los componentes de Lucid en una sesión de prueba de QuickShell. La canción, el nivel de batería y los demás indicadores son de ejemplo. Abre cada imagen para verla a tamaño completo.
+Abre las capturas para ampliarlas. Se tomaron en una sesión de prueba de QuickShell con música e indicadores de ejemplo.
 
 <details>
-<summary><strong>Centro de control · Fuji y Teto en paralelo</strong></summary>
+<summary><strong>Lucid · Comparar los centros de control</strong></summary>
 
-Los controles de red, brillo, volumen y audio conservan su posición al cambiar de tema.
+El panel conserva la posición de los controles al cambiar de tema. Pulsa el icono de Wi-Fi o Bluetooth para activarlo, o su nombre para elegir una red o un dispositivo. La fila de audio abre el mezclador.
 
-![Centros de control de Lucid con el monte Fuji a la izquierda y Kasane Teto a la derecha](docs/Lucid-Centros-Vista.png)
+![Centros de control de Lucid con Fuji a la izquierda y Teto a la derecha](docs/Lucid-Centros-Vista.png)
 
 </details>
 
 <details>
-<summary><strong>Selector de fondos · Las nueve ilustraciones incluidas</strong></summary>
+<summary><strong>Kasane Teto · Explorar los nueve fondos incluidos</strong></summary>
 
-![Captura del selector de Kasane Teto con las nueve ilustraciones disponibles al clonar el repositorio](docs/previews/selector.webp)
+![Selector de fondos con las nueve ilustraciones incluidas en el repositorio](docs/previews/selector.webp)
 
-Los [fondos adicionales y los videos](#galería-personal) se importan por separado.
+[Cómo cambiar de fondo e importar videos](#galería-personal)
 
 </details>
 
 <details>
-<summary><strong>Spotifast · Minirreproductor Teto 0401 y visualizador</strong></summary>
+<summary><strong>Spotifast · Ver el minirreproductor y las seis paletas</strong></summary>
 
-![Tres vistas del minirreproductor de Spotifast con distintos fondos de Kasane Teto y visualizadores](docs/Spotifast-Teto-Vista.png)
+| Teto 0401 | Temas de color |
+| :---: | :---: |
+| [![Minirreproductor Teto 0401 con tres fondos y visualizadores](docs/Spotifast-Teto-Vista.png)](docs/Spotifast-Teto-Vista.png) | [![Paletas Fuji, Frost y Teto para Spotifast](docs/Spotifast-Paletas.png)](docs/Spotifast-Paletas.png) |
 
-Consulta las [seis paletas de Spotifast](#spotifast) y la [guía de la ventana principal con efecto cristal](spotifast/README.md).
+[Configurar Spotifast](#spotifast)
 
 </details>
 
-## Antes de instalar
+<a id="antes-de-instalar"></a>
 
-Si el escritorio ya funciona, puedes guardar el repositorio sin ejecutar el instalador. El código corresponde al centro de control 1.1 que carga las dos variantes desde `FrostDualCenter.qml`.
+## Instalación
 
-Con Python 3.11 o posterior, ejecuta desde la raíz del repositorio como usuario normal.
+TUF Frost configura tu cuenta de usuario. Necesitas **Python 3.11 o posterior** y una sesión de **Hyprland con Lua**, QuickShell, PipeWire y WirePlumber. Revisa las [dependencias y los ajustes específicos de ASUS](docs/recuperacion.md) si usas otro equipo o partes de una instalación limpia.
+
+### Revisar los cambios
+
+Ejecuta estos comandos sin `sudo`. El diagnóstico muestra las herramientas disponibles y el plan enumera los cambios sin aplicarlos.
 
 ```bash
+git clone https://github.com/lvssadako/tuf-frost-dotfiles.git
+cd tuf-frost-dotfiles
 ./frost doctor
 ./frost plan -v
 ```
 
-El primer comando muestra qué herramientas están disponibles. El segundo muestra las diferencias con tu cuenta sin escribir archivos. Si extrajiste el ZIP con una herramienta que quitó los permisos de ejecución, usa `python3 frost` en lugar de `./frost`.
+Si descargaste el ZIP y se perdió el permiso de ejecución, sustituye `./frost` por `python3 frost`.
 
-## Recuperar el escritorio
+### Elegir qué instalar
 
-Usa una instalación de Fedora con Hyprland, QuickShell, PipeWire, WirePlumber y los paquetes de Lucid. La [guía de recuperación](docs/recuperacion.md) explica las dependencias, la primera sesión y las funciones específicas de ASUS. La instalación completa incluye el autoinicio de Lucid y los atajos de la laptop.
+Cierra Spotifast y RustyFiles. Si Teto está activo, elige **Restaurar escritorio**. Ejecuta **una** de las siguientes opciones y guarda el ID del respaldo.
 
-```bash
-./frost install
-```
-
-Para aplicar solo una parte, indica los módulos deseados. Por ejemplo, en un equipo que ya tiene Hyprland puedes recuperar los paneles, el selector de Teto y Kitty con el siguiente comando.
+**Solo Lucid, Teto y Kitty** en una sesión existente de Hyprland, con el módulo de audio incluido.
 
 ```bash
 ./frost install lucid teto kitty
 ```
 
-| Módulo | Contenido |
-| --- | --- |
-| `lucid` | QuickShell, barra, paneles, widgets, reproductor MPRIS, cristal, plantillas Matugen y fondo Fuji |
-| `teto` | Selector, tema carmesí, ilustraciones, fondos animados opcionales y restauración del escritorio |
-| `hyprland` | Lua, navegación, tecla Super, maximización, controles ASUS, fondos y arranque de sesión |
-| `audio` | Ocho perfiles EasyEffects, mezclador, detección de juegos y controles de TUF Frost |
-| `spotifast` | Seis paletas, Frost Auto, minirreproductor Teto 0401 y tres visualizadores MilkDrop |
-| `kitty` | Fuji, colores, presentación en terminal, Starship opcional y configuración de Bash y Fish |
-| `hdmi` | Fondo para la TV en HDMI-A-1 y unidad de usuario |
-| `gtk` | Colores, estilo y decoraciones para GTK 3 y 4 |
-| `rustyfiles` | Apariencia, disposición e iconos del explorador |
+**Escritorio completo** con los nueve módulos, el inicio automático y los atajos de la laptop.
 
-El instalador añade `audio` al elegir `lucid`. Los módulos `hdmi` e `hyprland` incluyen `lucid`. Puedes instalar `teto` por separado si ya tienes Lucid.
+```bash
+./frost install
+```
+
+Vuelve a iniciar sesión en Hyprland. Antes de activar Teto por primera vez, [elige un fondo global](docs/recuperacion.md#aplicar-sin-perder-los-ajustes-locales) para poder recuperarlo al salir.
+
+<a id="recuperar-el-escritorio"></a>
+
+## Módulos
+
+Combina los nombres con `./frost plan` para revisar tu selección y con `./frost install` para aplicarla.
+
+| Módulo | Qué configura |
+| --- | --- |
+| [`lucid`](modules/lucid/) | Barra, centro de control 1.1, widgets, reproductor MPRIS, efecto cristal y Matugen |
+| [`teto`](modules/teto/) | Modo carmesí, galería, fondos animados opcionales y regreso al tema global |
+| [`hyprland`](modules/hyprland/) | Configuración Lua, ventanas, atajos, teclas ASUS e inicio de sesión |
+| [`audio`](modules/audio/) | Ocho perfiles de EasyEffects, mezclador y detección de juegos |
+| [`spotifast`](modules/spotifast/) | Seis paletas, Frost Auto, minirreproductor Teto 0401 y tres visualizadores MilkDrop |
+| [`kitty`](modules/kitty/) | Tema Fuji, Bash, Fish y compatibilidad opcional con Starship |
+| [`hdmi`](modules/hdmi/) | Fondo para la TV en `HDMI-A-1` y servicio de usuario |
+| [`gtk`](modules/gtk/) | Colores y decoraciones para GTK 3 y 4 |
+| [`rustyfiles`](modules/rustyfiles/) | Distribución, iconos y apariencia del explorador |
+
+El instalador añade `audio` al elegir `lucid`. Tanto `hdmi` como `hyprland` incluyen `lucid`. Si ya usas Lucid, puedes instalar `teto` por separado.
 
 ## Galería personal
 
-Git contiene nueve ilustraciones. Los otros tres fondos web y los cuatro videos se guardan localmente en `privado/`. Consulta las [fuentes y créditos](docs/creditos.md). El selector oculta los recursos ausentes y mantiene la numeración original.
-
-En la laptop que ya tiene los 16 fondos, ejecuta `./frost media` para copiar las piezas externas desde tu cuenta. Tras clonar en otro equipo, puedes importarlas desde tu copia de `TUF-Teto.zip`. Hazlo antes de instalar el módulo.
-
-```bash
-./frost media /ruta/a/TUF-Teto.zip
-./frost install teto
-```
-
-Busca **Kasane Teto** en el lanzador. También puedes alternar el modo, avanzar o recuperar el escritorio desde la terminal.
+Busca **Kasane Teto** en el lanzador, selecciona una ilustración y pulsa **Activar modo Teto**. Para volver al fondo anterior, elige **Restaurar escritorio**. También puedes alternar el tema, avanzar al siguiente fondo o salir desde la terminal.
 
 ```bash
 python3 ~/.local/share/tuf-kasane-teto/teto.py toggle
@@ -103,21 +123,42 @@ python3 ~/.local/share/tuf-kasane-teto/teto.py next
 python3 ~/.local/share/tuf-kasane-teto/teto.py off
 ```
 
+<details>
+<summary><strong>Importar tres fondos externos y cuatro videos opcionales</strong></summary>
+
+El repositorio incluye nueve ilustraciones. Los otros siete recursos se guardan en `privado/`, fuera de Git. El selector oculta los archivos ausentes y conserva la numeración del catálogo. Consulta las [fuentes y los créditos](docs/creditos.md).
+
+Si ya tienes los 16 fondos instalados en tu cuenta, ejecuta `./frost media` antes de instalar el módulo. En otro equipo, usa tu propia copia del archivo.
+
+```bash
+./frost media /ruta/a/TUF-Teto.zip
+./frost install teto
+```
+
+</details>
+
 ## Spotifast
 
-![Paletas para Spotifast](docs/Spotifast-Paletas.png)
+Usa **Ctrl + M** para alternar entre la biblioteca y el minirreproductor. Para que los colores sigan el tema de Lucid, selecciona **Frost Auto** y [activa el servicio de usuario](docs/recuperacion.md#activaciones-opcionales).
 
-El módulo de apariencia funciona por separado. Para compilar la ventana principal modificada con fondo y cristal usa la [guía de Spotifast](spotifast/README.md). Se conservan el parche Rust para 0.19.0, los nueve archivos fuente, las pruebas y la corrección de projectM en Fedora.
+El efecto cristal y el fondo de la ventana principal requieren [compilar la versión modificada de Spotifast 0.19.0](spotifast/README.md). La guía incluye el parche en Rust, las pruebas y la corrección de projectM para Fedora.
 
-## Revertir y mantener
+<a id="revertir-y-mantener"></a>
 
-Antes de escribir, `./frost install` guarda los archivos que cambiarán en `~/.local/state/tuf-dotfiles/ID/` e imprime el comando de restauración. Usa el identificador exacto. Restaura primero el respaldo más reciente si aplicaste varios cambios.
+## Restauración
+
+El instalador guarda los archivos que va a cambiar en `~/.local/state/tuf-dotfiles/ID/`. Sustituye `ID` por el identificador que imprimió al instalar. Si aplicaste varias instalaciones, empieza por la más reciente.
 
 ```bash
 ./frost restore ID
 ```
 
-El proceso respeta enlaces simbólicos y se detiene si encuentra cambios posteriores. Lee la [guía de recuperación](docs/recuperacion.md) antes de restaurar una sesión en uso. Para incorporar nuevas rutas, añádelas a Git con `git add` y ejecuta `python3 scripts/index.py` para regenerar `files.txt`.
+La restauración se detiene si detecta cambios posteriores. Revisa la [guía de recuperación](docs/recuperacion.md) para conservar tus ajustes y desactivar los servicios opcionales.
+
+<details>
+<summary><strong>Mantenimiento y pruebas</strong></summary>
+
+Para incorporar rutas nuevas, añádelas con `git add` y regenera `files.txt` con `python3 scripts/index.py`. Comprueba el instalador, los dos modos de Lucid y la geometría del reproductor.
 
 ```bash
 python3 tests/test_frost.py -v
@@ -125,8 +166,17 @@ bash tests/lucid.sh
 python3 spotifast/compilar.py --prueba
 ```
 
-## Privacidad y autoría
+</details>
 
-Las preferencias de Lucid, Spotifast, TUF Frost y RustyFiles se guardan como selecciones de ajustes. No se incluyen cuentas, credenciales, historiales, coordenadas, recordatorios, cachés, ejecutables de Spotifast ni copias de seguridad. Evita subir `privado/` o el contenido completo de tu carpeta personal.
+### Privacidad y créditos
 
-[Lucid](modules/lucid/.config/quickshell/LICENSE) y [Spotifast](spotifast/LICENSE) conservan sus licencias MIT. Las fuentes incluyen sus avisos OFL. Las ilustraciones y los temas de aficionado conservan sus propias condiciones de uso.
+El repositorio conserva una selección de preferencias. Mantén fuera de Git las credenciales, historiales, coordenadas, cachés, respaldos y la carpeta `privado/`. Revisa los archivos antes de publicar tu propia copia.
+
+[Lucid](modules/lucid/.config/quickshell/LICENSE) y [Spotifast](spotifast/LICENSE) conservan sus licencias MIT. Las fuentes incluyen sus avisos OFL. Las [ilustraciones y los fondos](docs/creditos.md) conservan sus condiciones de uso. TUF Frost es un proyecto personal independiente.
+
+---
+
+<p align="center">
+  <img src="docs/brand/logo.svg" width="68" alt="Logo de TUF Frost"><br>
+  <a href="docs/brand/logo.svg">Logo SVG</a> · <a href="docs/brand/logo.png">Logo PNG</a> · <a href="docs/brand/banner.webp">Banner</a> · <a href="docs/brand/social.jpg">Portada para compartir</a>
+</p>

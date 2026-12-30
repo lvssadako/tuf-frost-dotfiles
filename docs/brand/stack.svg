@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="494" height="30" viewBox="0 0 494 30" role="img" aria-labelledby="t">
+  <title id="t">Fedora 45 · Hyprland · QuickShell · Lucid 1.21.2</title>
+  <g fill="#101b39" stroke="#35446a">
+    <rect x=".5" y=".5" width="108" height="29" rx="14.5"/>
+    <rect x="117.5" y=".5" width="111" height="29" rx="14.5"/>
+    <rect x="237.5" y=".5" width="118" height="29" rx="14.5"/>
+    <rect x="364.5" y=".5" width="129" height="29" rx="14.5"/>
+  </g>
+  <g fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#87dcff"><circle cx="18" cy="15" r="7"/><path d="M15 15h6m-4 5 2-9h2"/></g>
+    <path stroke="#8ee5fa" d="m131 12 7-4 7 4-7 4z m-7 4 7 4 7-4m-14 4 7 4 7-4"/>
+    <path stroke="#b3b3ff" d="m252 10 5 5-5 5m7 0h6"/>
+    <path stroke="#ff91b3" d="M384 7q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z"/>
+  </g>
+  <g font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="12" fill="#f0f5ff">
+    <text x="33" y="19.4">Fedora 45</text><text x="153" y="19.4">Hyprland</text>
+    <text x="272" y="19.4">QuickShell</text><text x="399" y="19.4">Lucid 1.21.2</text>
+  </g>
+</svg>

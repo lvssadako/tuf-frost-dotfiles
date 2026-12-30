@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">TUF Frost</title>
+  <desc id="desc">Monte Fuji en azul glaciar con una F recortada en la ladera y un sol rosa.</desc>
+  <defs>
+    <linearGradient id="ice" x1="15%" y1="58%" x2="88%" y2="74%">
+      <stop stop-color="#50cdff"/><stop offset=".55" stop-color="#5597ff"/><stop offset="1" stop-color="#747aff"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".65" y2="1">
+      <stop stop-color="#ff709d"/><stop offset="1" stop-color="#ff90b1"/>
+    </linearGradient>
+    <linearGradient id="snow" x2=".95" y2=".5">
+      <stop stop-color="#f1fbff"/><stop offset="1" stop-color="#bcedff"/>
+    </linearGradient>
+  </defs>
+  <circle cx="346" cy="172" r="80" fill="url(#sun)"/>
+  <path fill="url(#ice)" d="M18 431 211 154h87l196 277-88-24H126l84-56 92-34-85 5 15-16 125-44-141 28-81 100Z"/>
+  <path fill="url(#snow)" d="m148 245 63-91h87l54 77-53-31 1 37-30-26-55 55 14-62Z"/>
+  <path fill="#293e9d" d="m210 351 125 56h-65Z"/>
+  <path fill="#3596ff" d="m126 407 84-56 60 56Z"/>
+</svg>

@@ -1,0 +1,176 @@
+<h1 align="center"><img src="docs/brand/banner.webp" width="100%" alt="TUF Frost · Fedora dotfiles"></h1>
+
+<p align="center">
+  <img src="docs/brand/stack.svg" width="494" alt="Fedora 45 · Hyprland · QuickShell · Lucid 1.21.2">
+</p>
+
+<p align="center">
+  <strong>Two themes for one desktop.</strong><br>
+  Nine modules for customizing Fedora on the ASUS TUF Gaming A16.
+</p>
+
+<p align="center">
+  <a href="README.md">Español</a>　·　
+  <a href="#previews">Gallery</a>　·　
+  <a href="#installation">Installation</a>　·　
+  <a href="#modules">Modules</a>　·　
+  <a href="docs/recuperacion.md#atajos">Shortcuts (ES)</a>　·　
+  <a href="#restore">Restore</a>
+</p>
+
+## Previews
+
+| Fuji · Global mode | Kasane Teto · Midnight Glass |
+| :---: | :---: |
+| [![Mount Fuji at dusk with the Lucid bar and player open](docs/previews/fuji.webp)](docs/previews/fuji.webp) | [![Kasane Teto in Tokyo with Lucid’s crimson player and visualizer](docs/previews/teto.webp)](docs/previews/teto.webp) |
+| Lavender glass and compact controls | Crimson accents and panoramic artwork |
+
+Open either screenshot for the full-size view. These previews use a QuickShell test session with sample playback and system data.
+
+<details>
+<summary><strong>Lucid · Compare the control centers</strong></summary>
+
+The controls stay in place when you switch themes. Click the Wi-Fi or Bluetooth icon to toggle it, or click its label to choose a network or device. The audio row opens the mixer.
+
+![Lucid control centers with Fuji on the left and Teto on the right](docs/Lucid-Centros-Vista.png)
+
+</details>
+
+<details>
+<summary><strong>Kasane Teto · Browse the nine included wallpapers</strong></summary>
+
+![Wallpaper picker with the nine illustrations included in the repository](docs/previews/selector.webp)
+
+[Switch wallpapers and import videos](#wallpapers)
+
+</details>
+
+<details>
+<summary><strong>Spotifast · Preview the mini player and six color palettes</strong></summary>
+
+| Teto 0401 | Color themes |
+| :---: | :---: |
+| [![Mini player with three Teto backgrounds and visualizers](docs/Spotifast-Teto-Vista.png)](docs/Spotifast-Teto-Vista.png) | [![Fuji, Frost and Teto color palettes](docs/Spotifast-Paletas.png)](docs/Spotifast-Paletas.png) |
+
+[Configure Spotifast](#spotifast)
+
+</details>
+
+## Installation
+
+TUF Frost configures your user account. Start with **Python 3.11 or later**, **Hyprland with Lua**, QuickShell, PipeWire and WirePlumber. For a clean install or different hardware, check the [dependencies and ASUS settings (ES)](docs/recuperacion.md). The display scripts assume `eDP-1` and `HDMI-A-1`. Check your display names with `hyprctl monitors`.
+
+### Review the plan
+
+Run these commands as a regular user without `sudo`. The diagnostic lists available tools. The plan shows what would change without applying anything.
+
+```bash
+git clone https://github.com/lvssadako/tuf-frost-dotfiles.git
+cd tuf-frost-dotfiles
+./frost doctor
+./frost plan -v
+```
+
+If you downloaded the ZIP and lost the executable bit, use `python3 frost` in place of `./frost`.
+
+### Choose an installation
+
+Close Spotifast and RustyFiles. If Teto is active, select **Restaurar escritorio**. Choose **one** of the following options and save the backup ID.
+
+**Lucid, Teto and Kitty** on an existing Hyprland desktop, including the audio dependency.
+
+```bash
+./frost install lucid teto kitty
+```
+
+**Full desktop** with all nine modules, autostart and laptop key bindings.
+
+```bash
+./frost install
+```
+
+Log back into Hyprland. Before activating Teto for the first time, [choose a global wallpaper (ES)](docs/recuperacion.md#aplicar-sin-perder-los-ajustes-locales) so Lucid can restore it later.
+
+## Modules
+
+Pass any combination of module names to `./frost plan` to preview the changes, then use the same names with `./frost install` to apply them.
+
+| Module | What it configures |
+| --- | --- |
+| [`lucid`](modules/lucid/) | Bar, control center 1.1, widgets, MPRIS player, glass effect and Matugen |
+| [`teto`](modules/teto/) | Crimson theme, gallery, optional live wallpapers and global theme restoration |
+| [`hyprland`](modules/hyprland/) | Lua configuration, window management, ASUS keys, shortcuts and startup |
+| [`audio`](modules/audio/) | Eight EasyEffects profiles, mixer and game detection |
+| [`spotifast`](modules/spotifast/) | Six palettes, Frost Auto, Teto 0401 mini player and three MilkDrop visualizers |
+| [`kitty`](modules/kitty/) | Fuji theme, Bash, Fish and optional Starship integration |
+| [`hdmi`](modules/hdmi/) | TV wallpaper on `HDMI-A-1` and a user service |
+| [`gtk`](modules/gtk/) | Colors and window decorations for GTK 3 and 4 |
+| [`rustyfiles`](modules/rustyfiles/) | File manager layout, icons and appearance |
+
+The installer adds `audio` when you select `lucid`. Both `hdmi` and `hyprland` include `lucid`. You can install `teto` on its own if you already use Lucid.
+
+## Wallpapers
+
+Open **Kasane Teto** in the launcher, choose an illustration and select **Activar modo Teto**. Choose **Restaurar escritorio** to bring back your previous theme. You can also toggle the theme, advance to the next wallpaper or turn Teto off from a terminal.
+
+```bash
+python3 ~/.local/share/tuf-kasane-teto/teto.py toggle
+python3 ~/.local/share/tuf-kasane-teto/teto.py next
+python3 ~/.local/share/tuf-kasane-teto/teto.py off
+```
+
+<details>
+<summary><strong>Import three optional third-party wallpapers and four videos</strong></summary>
+
+This repository includes nine illustrations. The other seven items stay in `privado/`, outside Git. The picker hides missing files and keeps their original numbering. See [sources and credits (ES)](docs/creditos.md).
+
+If your account already has all 16 wallpapers, run `./frost media` before installing the module. On another computer, import your own archive.
+
+```bash
+./frost media /path/to/TUF-Teto.zip
+./frost install teto
+```
+
+</details>
+
+## Spotifast
+
+Use **Ctrl + M** to switch between the library and the mini player. To follow Lucid’s colors, choose **Frost Auto** and [enable the user service (ES)](docs/recuperacion.md#activaciones-opcionales).
+
+The main window’s glass effect and background require [building the modified Spotifast 0.19.0 (ES)](spotifast/README.md). The guide covers the Rust patch, tests and projectM fix for Fedora.
+
+## Restore
+
+The installer backs up affected files under `~/.local/state/tuf-dotfiles/ID/`. Replace `ID` with the identifier printed during installation. Restore the newest backup first if you ran multiple installations.
+
+```bash
+./frost restore ID
+```
+
+Restoration stops if files have changed since installation. Follow the [recovery guide (ES)](docs/recuperacion.md) to retain newer edits and disable optional services.
+
+<details>
+<summary><strong>Maintenance and tests</strong></summary>
+
+Stage new paths with `git add` and rebuild `files.txt` with `python3 scripts/index.py`. Test the installer, both Lucid modes and the player layout.
+
+```bash
+python3 tests/test_frost.py -v
+bash tests/lucid.sh
+python3 spotifast/compilar.py --prueba
+```
+
+</details>
+
+### Privacy and credits
+
+The repository stores selected preferences. Keep credentials, history, location data, caches, backups and `privado/` out of Git. Review your files before publishing a fork.
+
+[Lucid](modules/lucid/.config/quickshell/LICENSE) and [Spotifast](spotifast/LICENSE) retain their MIT licenses. Fonts include their OFL notices. [Illustrations and wallpapers (ES)](docs/creditos.md) retain their own terms of use. TUF Frost is an independent personal project.
+
+---
+
+<p align="center">
+  <img src="docs/brand/logo.svg" width="68" alt="TUF Frost logo"><br>
+  <a href="docs/brand/logo.svg">SVG logo</a> · <a href="docs/brand/logo.png">PNG logo</a> · <a href="docs/brand/banner.webp">Banner</a> · <a href="docs/brand/social.jpg">Social preview</a>
+</p>
