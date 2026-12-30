@@ -1,0 +1,54 @@
+{
+  "assets/teto/Atardecer.png": {
+    "before": null,
+    "after": "09b51ad4fd5ee0b019cf82b192c75413c167deff538b51007ac2753c8669d827"
+  },
+  "assets/teto/Estudio.png": {
+    "before": null,
+    "after": "2ea56b430a064544e7a7fa7a5bb626a8dca9e45755997418fd5bf175eb0f96c9"
+  },
+  "assets/teto/Luna.jpg": {
+    "before": null,
+    "after": "16e72fde6a036c99fd11249beed62685565b9618a903084179f8470ff99f63fd"
+  },
+  "assets/teto/Tokio.png": {
+    "before": null,
+    "after": "c69dd3fa4364e91553ddcb8cf9ad3892674aad587097c76bd48ef0b940c43695"
+  },
+  "src/app.rs": {
+    "before": "58cc9000d645d822f6fb9741f0ca07b2e46ca3d1c7e8e624e8bee65b433a659a",
+    "after": "4baf304e1d52e996a5546ca66cba005b968bdb4dcf5be3ed273c3979c5adbd1b"
+  },
+  "src/settings.rs": {
+    "before": "ee87e944554adc9cc9aef48fe70484ab643e86e4424514261929679ba78a3f9e",
+    "after": "0376f5dc68681dc562337edb6402079d912b2218c91c675e8fd3e6b873288edf"
+  },
+  "src/ui/mod.rs": {
+    "before": "75431ee88bdb8115fd72232b2a6edfefe04a9c9ff6fb140742b853916b935391",
+    "after": "1ef7739e312621a65f0428887ec55e655c8ab72fe838ef32ad02185031ecbdc4"
+  },
+  "src/ui/player_bar.rs": {
+    "before": "14b4cff3cc2fe1f02882023402e5d89ebae49d36919415fd05a982dc82356c51",
+    "after": "ab8647d01a8e425d549117c446de761d22bd4a31b7dc596e2cd2f45f8223652c"
+  },
+  "src/ui/queue.rs": {
+    "before": "8968504adf33cfcfd72d973d5af144ac577b7dbe46fc7c4a632f41f01687cbb1",
+    "after": "7fa2b8c6ee0617c28867963611dbbef2c308672f2199735cea379976ca855a9b"
+  },
+  "src/ui/settings.rs": {
+    "before": "03559247dbbc0b2e09bd4072db0be5f2c38b911d2e2c42e82b26856a7061d559",
+    "after": "829339080044f79ce549786b9eeb152e93ad6fcd90bda59f729f0c0991f212ef"
+  },
+  "src/ui/sidebar.rs": {
+    "before": "1ffd46d37bab17d406013c4cc97e27160be8257cba4348aa0fc0baf0740d3265",
+    "after": "82466931aa646cd30d464da16c5026dbe40c68a9ee5886218525bcfa1501cee3"
+  },
+  "src/ui/teto/layout.rs": {
+    "before": null,
+    "after": "6ce3da106750cd6211b5debccaad6eacd5aa195e7112e81aef4fab439e56354c"
+  },
+  "src/ui/teto.rs": {
+    "before": null,
+    "after": "fb4a0dd1548319b823ca72ec8a206eaea0bf5b19fcc8535fec7b9e63c6a5dcbf"
+  }
+}

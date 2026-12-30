@@ -1,0 +1,431 @@
+diff --git a/src/app.rs b/src/app.rs
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -669,6 +669,7 @@
+     pub(crate) storage_usage: crate::storage::Usage,
+     pub(crate) clearing_audio_cache: bool,
+     pub settings: Settings,
++    pub(crate) teto: crate::ui::teto::Backdrop,
+     /// Proxy policy actually handed to network workers. Manual form edits are
+     /// drafts until Apply (or Sign in), so unrelated downloads and engine
+     /// restarts must not observe them early.
+@@ -1654,6 +1655,7 @@
+ 
+         let palette = settings.fixed_palette().unwrap_or_else(Palette::dark);
+         let mut app = Self {
++            teto: Default::default(),
+             custom_themes: theme::Catalog::default(),
+             storage_usage: crate::storage::Usage::default(),
+             clearing_audio_cache: false,
+diff --git a/src/settings.rs b/src/settings.rs
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -318,6 +318,10 @@
+     pub home: HomeSettings,
+     /// Tint the interface with the colour of the playing album's art.
+     pub accent_from_art: bool,
++    /// 0 uses the unmodified Spotifast palette. Positive IDs select local art.
++    pub teto_scene: u8,
++    pub teto_intensity: u8,
++    pub teto_glass: u8,
+     /// A spectrum or waveform of the playing song behind the player bar.
+     pub player_bar_vis: PlayerBarVis,
+     /// Allow clicks on the player bar background to cycle visualizer modes.
+@@ -524,6 +528,9 @@
+             theme_pair: crate::theme::ThemePair::default(),
+             home: HomeSettings::default(),
+             accent_from_art: true,
++            teto_scene: 1,
++            teto_intensity: 62,
++            teto_glass: 88,
+             player_bar_vis: PlayerBarVis::Off,
+             player_bar_vis_click: true,
+             visualizer_fps: crate::milkdrop::DEFAULT_FPS,
+diff --git a/src/ui/mod.rs b/src/ui/mod.rs
+--- a/src/ui/mod.rs
++++ b/src/ui/mod.rs
+@@ -25,6 +25,7 @@
+ pub mod sidebar;
+ pub mod skin_cards;
+ mod soloist;
++pub(crate) mod teto;
+ pub mod topbar;
+ mod update;
+ pub mod widgets;
+@@ -74,6 +75,7 @@
+     }
+     #[cfg(feature = "milkdrop")]
+     if app.immersive() {
++        app.teto.prepare(ui, 0, 0, 0, app.palette.dark);
+         if lyrics::immersive(app, ui) {
+             player_bar::show(app, ui);
+         }
+@@ -97,6 +99,8 @@
+             ),
+         );
+     }
++    let scene = if app.lyrics_fullscreen.is_none() { app.settings.teto_scene } else { 0 };
++    app.teto.prepare(ui, scene, app.settings.teto_intensity, app.settings.teto_glass, app.palette.dark);
+     player_bar::show(app, ui);
+     if app.lyrics_fullscreen.is_some() {
+         lyrics::fullscreen(app, ui);
+@@ -349,6 +353,7 @@
+         .frame(Frame::new().fill(palette.window))
+         .show(ui, |ui| {
+             let rect = ui.max_rect();
++            app.teto.paint(ui, rect, false);
+             let page = app.page().clone();
+             let overview = matches!(
+                 page,
+@@ -367,6 +372,11 @@
+             // Countdown pages own their hero gradient. The generic artwork wash
+             // otherwise leaves an unrelated color band behind the search bar.
+             if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
++                let (top, bottom) = if app.teto.ready() && tint.is_some() && app.settings.teto_intensity > 0 {
++                    (top.gamma_multiply(0.36), Color32::TRANSPARENT)
++                } else {
++                    (top, bottom)
++                };
+                 widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
+             }
+             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+diff --git a/src/ui/player_bar.rs b/src/ui/player_bar.rs
+--- a/src/ui/player_bar.rs
++++ b/src/ui/player_bar.rs
+@@ -61,6 +61,7 @@
+             let now = app.now_playing();
+             // The whole bar, margins included, behind everything else.
+             let behind = rect.expand2(vec2(16.0, 0.0));
++            app.teto.paint(ui, behind, true);
+             if visualizer(app, ui, behind, now.as_ref()) {
+                 theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
+             }
+diff --git a/src/ui/queue.rs b/src/ui/queue.rs
+--- a/src/ui/queue.rs
++++ b/src/ui/queue.rs
+@@ -54,6 +54,7 @@
+                 .inner_margin(Margin::symmetric(12, 12)),
+         );
+     let response = panel.show(ui, |ui| {
++        app.teto.paint(ui, ui.max_rect().expand(12.0), true);
+         let window_controls = super::window_controls_reservation(
+             ui.ctx(),
+             app.show_queue_panel,
+diff --git a/src/ui/settings.rs b/src/ui/settings.rs
+--- a/src/ui/settings.rs
++++ b/src/ui/settings.rs
+@@ -1325,6 +1325,16 @@
+         ),
+         pair_row(fastframe_theme::Base::Light),
+         pair_row(fastframe_theme::Base::Dark),
++        RowText::new(
++            "Kasane Teto · Fondo",
++            if app.teto.failed(app.settings.teto_scene) {
++                "No se pudo cargar la imagen. Elige otra escena."
++            } else {
++                "Imagen local para la ventana principal. Sin fondo recupera el aspecto original."
++            },
++        ),
++        RowText::new("Intensidad del fondo", "Visibilidad de la ilustración detrás del contenido."),
++        RowText::new("Efecto cristal", "Mezcla el fondo nítido y el desenfocado sin difuminar las letras."),
+     ];
+     for index in [8, 9, 10] {
+         appearance_rows[index].available &= visualizers;
+@@ -1469,6 +1479,35 @@
+                     }
+                 },
+             );
++            filtered_row(ui, &palette, &needle, &appearance, &appearance_rows[13], |ui| {
++                let choice = super::teto::choices()
++                    .find(|(id, _)| *id == app.settings.teto_scene)
++                    .map_or("Sin fondo", |(_, text)| text);
++                egui::ComboBox::from_id_salt("teto-main-wallpaper")
++                    .selected_text(choice)
++                    .width(200.0_f32.min(ui.available_width()))
++                    .show_ui(ui, |ui| {
++                        for (id, text) in super::teto::choices() {
++                            let selected = id == app.settings.teto_scene;
++                            if ui.selectable_label(selected, text).clicked() && !selected {
++                                app.settings.teto_scene = id;
++                                changed = true;
++                            }
++                        }
++                    });
++            });
++            for index in [14, 15] {
++                filtered_row(ui, &palette, &needle, &appearance, &appearance_rows[index], |ui| {
++                    let value = if index == 14 {
++                        &mut app.settings.teto_intensity
++                    } else {
++                        &mut app.settings.teto_glass
++                    };
++                    if setting_slider(ui, &palette, value, 0..=100, |s| s, |v| v.suffix("%")).changed() {
++                        changed = true;
++                    }
++                });
++            }
+             {
+                 use crate::settings::PlayerBarVis;
+                 let choices = [
+diff --git a/src/ui/sidebar.rs b/src/ui/sidebar.rs
+--- a/src/ui/sidebar.rs
++++ b/src/ui/sidebar.rs
+@@ -590,6 +590,12 @@
+             bottom: if expanded_art { 0 } else { 8 },
+         }));
+     let response = panel.show(ui, |ui| {
++        let content = ui.max_rect();
++        let chrome = egui::Rect::from_min_max(
++            content.min - egui::vec2(12.0, top as f32),
++            content.max + egui::vec2(8.0, if expanded_art { 0.0 } else { 8.0 }),
++        );
++        app.teto.paint(ui, chrome, true);
+         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
+         if let Some(rect) = art_rect.filter(|_| !floating_art) {
+             reserve_expanded_art(ui, rect);
+diff --git a/src/ui/teto/layout.rs b/src/ui/teto/layout.rs
+new file mode 100644
+--- /dev/null
++++ b/src/ui/teto/layout.rs
+@@ -0,0 +1,60 @@
++//! Normalized crop coordinates, independent of the windowing backend.
++pub(super) fn crop(image: [f32; 2], window: [f32; 2], focus: [f32; 2]) -> [f32; 4] {
++    if image.into_iter().chain(window).any(|v| !v.is_finite() || v <= 0.0) {
++        return [0.0, 0.0, 1.0, 1.0];
++    }
++    let relative = (window[0] / window[1]) / (image[0] / image[1]);
++    let width = relative.min(1.0);
++    let height = relative.recip().min(1.0);
++    // Keep Teto's eyes away from the left library, even in a tall window.
++    let x = (focus[0] - width * 0.73).clamp(0.0, 1.0 - width);
++    let y = (focus[1] - height * 0.40).clamp(0.0, 1.0 - height);
++    [x, y, x + width, y + height]
++}
++
++// Alpha of the artwork over a solid theme surface, not the alpha of UI text.
++pub(super) fn opacity(intensity: u8, panel: bool, dark: bool) -> f32 {
++    let cap = match (panel, dark) {
++        (false, true) => 0.66,
++        (false, false) => 0.42,
++        (true, true) => 0.45,
++        (true, false) => 0.30,
++    };
++    cap * f32::from(intensity.min(100)) / 100.0
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn teto_cover_never_stretches_or_loses_focus() {
++        for (image, eye) in [
++            ([1921., 819.], [0.755, 0.41]), ([1586., 992.], [0.74, 0.335]),
++            ([3840., 2400.], [0.404, 0.45]), ([3508., 2480.], [0.50, 0.46])
++        ] {
++            for w in [460., 900., 1920., 2560., 4096.] {
++                for h in [450., 720., 1200., 2160.] {
++                    let [a,b,c,d] = crop(image, [w,h], eye);
++                    assert!(a >= 0. && b >= 0. && c <= 1. && d <= 1.);
++                    assert!(a <= eye[0] && eye[0] <= c && b <= eye[1] && eye[1] <= d);
++                    let aspect = (c-a)*image[0]/((d-b)*image[1]);
++                    assert!((aspect - w/h).abs() < 0.0001);
++                }
++            }
++        }
++    }
++    #[test]
++    fn teto_handles_zero_sized_surfaces() {
++        assert_eq!(crop([500.,300.], [0.,0.], [0.4,0.4]), [0.,0.,1.,1.]);
++    }
++    #[test]
++    fn teto_preserves_readability_limits() {
++        for i in 0..=255 {
++            assert!(opacity(i,true,true) <= opacity(i,false,true));
++            assert!(opacity(i,false,false) <= 0.421);
++            assert!(opacity(i,false,true) <= 0.661);
++        }
++        assert_eq!(opacity(0,false,true),0.);
++        assert_eq!(opacity(255,true,false),opacity(100,true,false));
++    }
++}
+diff --git a/src/ui/teto.rs b/src/ui/teto.rs
+new file mode 100644
+--- /dev/null
++++ b/src/ui/teto.rs
+@@ -0,0 +1,176 @@
++//! Local artwork for the main window. Nothing is composited over text or covers.
++mod layout;
++
++use egui::{Color32, ColorImage, Context, Rect, TextureHandle, TextureOptions, Ui, pos2};
++use std::{thread, time::Duration};
++
++struct Scene {
++    name: &'static str,
++    bytes: &'static [u8],
++    focus: [f32; 2],
++}
++
++const SCENES: [Scene; 4] = [
++    Scene { name: "Estudio · 0401", bytes: include_bytes!("../../assets/teto/Estudio.png"), focus: [0.755, 0.41] },
++    Scene { name: "Tokio bajo la lluvia", bytes: include_bytes!("../../assets/teto/Tokio.png"), focus: [0.74, 0.335] },
++    Scene { name: "Luna carmesí", bytes: include_bytes!("../../assets/teto/Luna.jpg"), focus: [0.404, 0.45] },
++    Scene { name: "Atardecer", bytes: include_bytes!("../../assets/teto/Atardecer.png"), focus: [0.50, 0.46] },
++];
++
++pub(super) fn choices() -> impl Iterator<Item = (u8, &'static str)> {
++    std::iter::once((0, "Sin fondo")).chain(
++        SCENES.iter().enumerate().map(|(i,s)| ((i + 1) as u8, s.name))
++    )
++}
++
++fn scene(id: u8) -> Option<&'static Scene> {
++    SCENES.get(usize::from(id.checked_sub(1)?))
++}
++
++struct Decoded {
++    sharp: ColorImage,
++    soft: ColorImage,
++}
++
++fn pixels(img: &image::DynamicImage) -> ColorImage {
++    let rgba = img.to_rgba8();
++    ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw())
++}
++
++fn decode(id: u8) -> Option<Decoded> {
++    // Only compile-time, local assets. Never decode remote album art here.
++    let raw = image::load_from_memory(scene(id)?.bytes).ok()?;
++    let bounded = if raw.width() > 2048 || raw.height() > 2048 {
++        raw.thumbnail(2048, 2048)
++    } else {
++        raw
++    };
++    // A small Gaussian blur, enlarged by the linear sampler, gives a soft
++    // backing to the library and transport regardless of their current size.
++    let soft = bounded.thumbnail(448, 448).blur(5.0);
++    Some(Decoded { sharp: pixels(&bounded), soft: pixels(&soft) })
++}
++
++struct Pair {
++    id: u8,
++    size: [f32; 2],
++    sharp: TextureHandle,
++    soft: TextureHandle,
++}
++
++type Job = (u8, thread::JoinHandle<Option<Decoded>>);
++
++#[derive(Default)]
++pub(crate) struct Backdrop {
++    textures: Option<Pair>,
++    job: Option<Job>,
++    failed: Option<u8>,
++    region: Option<(Rect, Rect)>,
++    intensity: u8,
++    glass: u8,
++    dark: bool,
++}
++
++impl Backdrop {
++    pub(super) fn ready(&self) -> bool {
++        self.region.is_some()
++    }
++
++    pub(super) fn failed(&self, id: u8) -> bool {
++        self.failed == Some(id)
++    }
++
++    fn upload(&mut self, ctx: &Context, id: u8, data: Decoded) {
++        let [w,h] = data.sharp.resolution();
++        self.textures = Some(Pair {
++            id, size: [w as f32, h as f32],
++            sharp: ctx.load_texture("teto-image", data.sharp, TextureOptions::LINEAR),
++            soft: ctx.load_texture("teto-glass", data.soft, TextureOptions::LINEAR),
++        });
++    }
++
++    // Called once before laying out the main panels. Only one decode can
++    // be in flight; a late frame for another scene is discarded.
++    pub(super) fn prepare(&mut self, ui: &Ui, id: u8, intensity: u8, glass: u8, dark: bool) {
++        self.region = None;
++        let ctx = ui.ctx();
++        if self.job.as_ref().is_some_and(|(_, t)| t.is_finished())
++            && let Some((done, worker)) = self.job.take()
++        {
++            let result = worker.join().ok().flatten();
++            if done == id {
++                if let Some(data) = result {
++                    self.upload(ctx, id, data);
++                } else {
++                    self.failed = Some(id);
++                }
++            }
++        }
++        if self.failed != Some(id) { self.failed = None; }
++        let Some(scene) = scene(id) else {
++            self.textures = None;
++            return;
++        };
++        if self.failed.is_some() { return; }
++        if let Some(tex) = &self.textures && tex.id == id {
++            let rect = ui.max_rect();
++            let [l,t,r,b] = layout::crop(tex.size, [rect.width(),rect.height()], scene.focus);
++            self.region = Some((rect, Rect::from_min_max(pos2(l,t),pos2(r,b))));
++            self.intensity = intensity.min(100);
++            self.glass = glass.min(100);
++            self.dark = dark;
++            if self.job.is_some() { ctx.request_repaint_after(Duration::from_millis(40)); }
++            return;
++        }
++        if self.job.is_none() {
++            match thread::Builder::new().name("teto-art".into()).spawn(move || decode(id)) {
++                Ok(worker) => self.job = Some((id,worker)),
++                Err(_) => { self.failed = Some(id); return; }
++            }
++        }
++        ctx.request_repaint_after(Duration::from_millis(32));
++    }
++
++    // Each clipped draw uses the same source coordinates across panel seams.
++    // Existing opaque fills are still the fallback and the base of the glass.
++    pub(super) fn paint(&self, ui: &Ui, area: Rect, panel: bool) {
++        let (Some((root, uv)), Some(tex)) = (self.region, &self.textures) else { return; };
++        let alpha = layout::opacity(self.intensity, panel, self.dark);
++        if alpha <= 0.0 { return; }
++        let soft = f32::from(self.glass) / 100.0 * if panel { 1.0 } else { 0.32 };
++        let painter = ui.painter().with_clip_rect(area.intersect(root));
++        // Source-over with a constant total opacity for all positions of the dial.
++        let blur_alpha = alpha * soft;
++        let image_alpha = (alpha - blur_alpha) / (1.0 - blur_alpha);
++        for (handle, strength) in [(&tex.sharp, image_alpha), (&tex.soft, blur_alpha)] {
++            if strength > 0.0 {
++                painter.image(handle.id(), root, uv, Color32::WHITE.gamma_multiply(strength));
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn teto_images_decode_and_fit() {
++        assert!(decode(0).is_none() && decode(255).is_none());
++        for (id, _) in choices().skip(1) {
++            let pair = decode(id).expect("bundled wallpaper");
++            assert!(pair.sharp.resolution().iter().all(|n| *n > 0 && *n <= 2048));
++            assert!(pair.soft.resolution().iter().all(|n| *n > 0 && *n <= 448));
++        }
++    }
++    #[test]
++    fn teto_old_settings_and_save() {
++        let mut prefs: crate::settings::Settings = serde_json::from_str("{}").unwrap();
++        assert_eq!(prefs.teto_scene, 1);
++        prefs.teto_scene = 0;
++        prefs.teto_intensity = 44;
++        prefs.teto_glass = 85;
++        let data = serde_json::to_string(&prefs).unwrap();
++        let back: crate::settings::Settings = serde_json::from_str(&data).unwrap();
++        assert_eq!((back.teto_scene, back.teto_intensity, back.teto_glass), (0,44,85));
++    }
++}
