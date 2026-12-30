@@ -59,6 +59,38 @@ def profiles():
         audio.PACK[key]=p
 profiles()
 
+# El controlador de salida comparte proceso con la entrada de voz.
+VOICE={"clean":"TUF Frost - Voz A16","direct":"TUF Frost - Mic directo"}
+def voice_enabled():
+    return (CFG.parent/"voz-a16.activa").is_file()
+def start_voice():
+    if not voice_enabled():return
+    audio.STATE.mkdir(parents=True,exist_ok=True)
+    audio.wake()  # El estado de entrada se conserva en la base de EasyEffects.
+def voice_status():
+    if not voice_enabled():return ""
+    if not audio.SOCK.exists():return "offline"
+    if audio.exchange("get_global_bypass")=="1":return "bypass"
+    name=audio.exchange("get_last_loaded_preset:input")
+    return next((k for k,v in VOICE.items() if name==v),"custom")
+def apply_voice(key):
+    if key not in VOICE or not voice_enabled():raise RuntimeError("Perfil de micrófono no disponible")
+    name=VOICE[key]
+    if not (audio.PRESETS.parent/"input"/(name+".json")).is_file():
+        raise RuntimeError("Falta el perfil de entrada "+name)
+    if key=="clean":
+        src=cmd("pactl","get-default-source",hard=True)
+        dev=next((x for x in js("pactl","-f","json","list","sources",default=[]) if x["name"]==src),{})
+        if dev.get("active_port")!="analog-input-internal-mic":
+            raise RuntimeError("Voz A16 está diseñado para el micrófono interno. Selecciónalo en Entrada.")
+    start_voice()
+    if audio.exchange("get_global_bypass")=="1":
+        raise RuntimeError("Desactiva la omisión global en EasyEffects para usar los perfiles de voz.")
+    audio.exchange("load_preset:input:"+name,False)
+    for _ in range(25):
+        time.sleep(.1)
+        if audio.exchange("get_last_loaded_preset:input")==name:return
+    raise RuntimeError("EasyEffects no confirmó el perfil de micrófono")
 def ee_status():
     if not audio.SOCK.exists():return None
     return audio.online()
@@ -253,7 +285,11 @@ class Session:
         was,own=self.old[key]
         if undo and was!=own:
             if key=="audio" and ee_status()==own:
-                if was is None:
+                if was is None and voice_enabled():
+                    # Registro de una sesión previa a la activación de la voz.
+                    if (audio.PRESETS/(audio.NAMES["flat"]+".json")).is_file():
+                        apply_ee(audio.NAMES["flat"])
+                elif was is None:
                     audio.exchange("quit_app",False)
                     for _ in range(12):
                         time.sleep(.08)
@@ -284,7 +320,9 @@ class Session:
                 "--why=Juego o reproducción en curso","/usr/bin/cat"],stdin=sp.PIPE,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
     def set_audio(self,k,manual=False):
         if k not in audio.NAMES:raise RuntimeError("Perfil desconocido")
-        name=audio.NAMES[k];was=ee_status()
+        name=audio.NAMES[k]
+        if voice_enabled():start_voice()
+        was=ee_status()
         if not manual and (was=="" or (was and not (audio.PRESETS/(was+".json")).is_file())):
             raise RuntimeError("Guarda o elige un perfil base de EasyEffects para poder recuperarlo")
         if not (audio.PRESETS/(name+".json")).exists():raise RuntimeError("No se encontró el perfil")
@@ -331,6 +369,7 @@ class Session:
                 self.last_hz=None
                 if not c[v] and self.filetarget!=SCREEN:self.tryit(self.release,SCREEN)
             if v=="quiet":self.last_ac="reset"
+        elif op=="voice":apply_voice(v)
         elif op=="audio":
             self.set_audio(v,True)
             out=route("",sinks())
@@ -439,7 +478,7 @@ class Session:
         k,name=self.tryit(ee_key) or ("","")
         skip=bool(name and self.tryit(audio.exchange,"get_global_bypass")=="1")
         limit=charge()
-        result=dict(mode=mode,busy=busy,title=LABELS[mode],choice=c["mode"],cfg={k:v for k,v in c.items() if k not in ("profile","volume")},
+        result=dict(voice=self.tryit(voice_status) or ("offline" if voice_enabled() else ""),mode=mode,busy=busy,title=LABELS[mode],choice=c["mode"],cfg={k:v for k,v in c.items() if k not in ("profile","volume")},
             profile=k,audio=("Omitido · " if skip else "")+audio.LABELS.get(k,name or "Elegir perfil"),
             destination=d["title"] if d else "Predeterminada",tv=bool(route("tv",out)),local=bool(route("local",out)),
             gpu=self.gpu,disk=disk,watts=raw("/sys/firmware/acpi/platform_profile"),charge=raw(limit) if limit else "",
@@ -456,6 +495,7 @@ def daemon():
         nonlocal done
         done=True
     signal.signal(signal.SIGTERM,end);signal.signal(signal.SIGINT,end)
+    s.tryit(start_voice)
     s.revert(True);last=0
     try:
         while not done and os.getppid()==parent:
