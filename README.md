@@ -1,8 +1,47 @@
 # TUF Frost · Dotfiles
 
-Mi escritorio Fedora 45 para la ASUS TUF Gaming A16. Usa Hyprland con Lua y Lucid 1.21.2 sobre QuickShell. El modo global combina el monte Fuji con controles lavanda. El modo Kasane Teto cambia la cabecera, los acentos y el fondo sin mover los controles.
+Mi escritorio en Fedora 45 para la ASUS TUF Gaming A16, con Hyprland en Lua y Lucid 1.21.2 sobre QuickShell.
 
-![Los dos centros de control de Lucid, Global Fuji y Kasane Teto](docs/Lucid-Centros-Vista.png)
+[Instalación](#antes-de-instalar) · [Módulos](#recuperar-el-escritorio) · [Fondos de Teto](#galería-personal) · [Spotifast](#spotifast) · [Restauración](#revertir-y-mantener)
+
+## Vistas previas
+
+### Fuji · Modo global
+
+![Escritorio Fuji con el monte al anochecer, la barra de Lucid y el reproductor abierto sobre el lago](docs/previews/fuji.webp)
+
+### Kasane Teto · Midnight Glass
+
+![Escritorio Kasane Teto con fondo nocturno de Tokio, acentos carmesí y el visualizador del reproductor de Lucid](docs/previews/teto.webp)
+
+Estas vistas muestran los componentes de Lucid en una sesión de prueba de QuickShell. La canción, el nivel de batería y los demás indicadores son de ejemplo. Abre cada imagen para verla a tamaño completo.
+
+<details>
+<summary><strong>Centro de control · Fuji y Teto en paralelo</strong></summary>
+
+Los controles de red, brillo, volumen y audio conservan su posición al cambiar de tema.
+
+![Centros de control de Lucid con el monte Fuji a la izquierda y Kasane Teto a la derecha](docs/Lucid-Centros-Vista.png)
+
+</details>
+
+<details>
+<summary><strong>Selector de fondos · Las nueve ilustraciones incluidas</strong></summary>
+
+![Captura del selector de Kasane Teto con las nueve ilustraciones disponibles al clonar el repositorio](docs/previews/selector.webp)
+
+Los [fondos adicionales y los videos](#galería-personal) se importan por separado.
+
+</details>
+
+<details>
+<summary><strong>Spotifast · Minirreproductor Teto 0401 y visualizador</strong></summary>
+
+![Tres vistas del minirreproductor de Spotifast con distintos fondos de Kasane Teto y visualizadores](docs/Spotifast-Teto-Vista.png)
+
+Consulta las [seis paletas de Spotifast](#spotifast) y la [guía de la ventana principal con efecto cristal](spotifast/README.md).
+
+</details>
 
 ## Antes de instalar
 
