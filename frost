@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Instala módulos TUF Frost en la cuenta actual. Sin argumentos solo simula."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import sys
+import tempfile
+import tomllib
+import zipfile
+
+ROOT = Path(__file__).resolve().parent
+HOME = Path.home().resolve()
+STATE = HOME / '.local/state/tuf-dotfiles'
+PRIVATE = ROOT / 'privado'
+MEDIA = json.loads((ROOT/'media.json').read_text())
+FILES = [Path(s) for s in (ROOT/'files.txt').read_text().splitlines() if s]
+NAMES = {p.parts[1] for p in FILES}
+MERGE = {'.config/quickshell/lucidprefs/prefs.json', '.config/spotifast/settings.json',
+         '.config/tuf-frost/centro.json'}
+ENTRY = '.config/quickshell/shell.qml'
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest() if data is not None else None
+
+def child(base, name):
+    rel = Path(name)
+    require(not rel.is_absolute() and '..' not in rel.parts and rel.parts, f'Ruta no permitida: {name}')
+    p = base
+    for part in rel.parts:
+        p = p / part
+        require(not p.is_symlink(), f'Se conserva el enlace: {p}')
+    require(not p.exists() or p.is_file(), f'No es archivo: {p}')
+    return p
+
+def snapshot(p):
+    if not p.exists():
+        return None, None
+    return p.read_bytes(), stat.S_IMODE(p.stat().st_mode) & 0o777
+
+def write(p, data, mode):
+    if data is None:
+        p.unlink(missing_ok=True)
+        return
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as tmp:
+        try:
+            tmp.write(data)
+            tmp.flush()
+            os.fchmod(tmp.fileno(), mode)
+            os.replace(tmp.name, p)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+
+def check_media(name, data):
+    require(digest(data) == MEDIA[name], f'Recurso distinto al original: {name}')
+
+def media(source):
+    items = {}
+    if source.is_dir():
+        for name in MEDIA:
+            items[name] = child(source, name).read_bytes()
+    else:
+        with zipfile.ZipFile(source) as z:
+            for name in MEDIA:
+                key = 'fondos/'+Path(name).name if name.startswith('Pictures/') else 'app/' + '/'.join(Path(name).parts[-2:])
+                require(z.getinfo(key).file_size < 20_000_000, 'Archivo de galería inesperado')
+                items[name] = z.read(key)
+    for name,data in items.items():
+        check_media(name, data)
+        p = child(ROOT, Path('privado')/name)
+        if p.exists():
+            check_media(name, p.read_bytes())
+    for name,data in items.items():
+        write(PRIVATE/name, data, 0o600)
+    print('Galería local completa. Los recursos de terceros quedan en privado/, fuera de Git.')
+
+def payload(names):
+    result = {}
+    for rel in FILES:
+        if rel.parts[1] not in names:
+            continue
+        name = str(Path(*rel.parts[2:]))
+        require(rel.parts[0]=='modules' and name.startswith(('.config/', '.local/share/', 'Pictures/')), str(rel))
+        require(name not in result, f'Destino duplicado: {name}')
+        src = child(ROOT, rel)
+        data = src.read_bytes()
+        if b'@@HOME@@' in data:
+            require(re.fullmatch(r'[\w./ +@-]+', str(HOME)), 'Ruta HOME no compatible con los lanzadores')
+            data = data.replace(b'@@HOME@@', os.fsencode(HOME))
+        result[name] = (data, 0o700 if src.stat().st_mode & stat.S_IXUSR else 0o600)
+    if 'teto' in names:
+        for name in MEDIA:
+            p = child(ROOT, Path('privado')/name)
+            if p.exists():
+                data = p.read_bytes()
+                check_media(name, data)
+                result[name] = data, 0o600
+    if 'spotifast' in names:
+        folder = '.config/spotifast/themes/'
+        theme = HOME/'.cache/current_theme'
+        teto = theme.is_file() and theme.read_text().strip() == 'tuf-kasane-teto'
+        key = 'Teto Carmesí.json' if teto else 'Fuji Glacial.json'
+        result[folder+'Frost Auto.json'] = result[folder+key]
+    return result
+
+def merged(old, data):
+    current = json.loads(old)
+    require(isinstance(current,dict), 'Se esperaba un objeto JSON')
+    updated = {**current, **json.loads(data)}
+    if updated == current:
+        return old
+    return (json.dumps(updated, ensure_ascii=False, indent=2)+'\n').encode()
+
+def visual_toml(old, data):
+    # Solo cambia las claves visuales del nivel superior. Conserva las tablas y rutas.
+    text = old.decode()
+    current = tomllib.loads(text)
+    desired = tomllib.loads(data.decode())
+    for key, value in desired.items():
+        if current.get(key) == value:
+            continue
+        line = key+' = '+json.dumps(value)
+        if key in current:
+            text, count = re.subn(r'(?m)^' + re.escape(key) + r'[ \t]*=.*$', line, text, count=1)
+            require(count==1, f'No se reconoció la opción {key} en RustyFiles')
+        else:
+            text = line+'\n'+text
+    require(tomllib.loads(text) == {**current, **desired}, 'No se pudo conservar la configuración de RustyFiles')
+    return text.encode()
+
+def plan(names):
+    changes = {}
+    for name,(data,mode) in payload(names).items():
+        p = child(HOME, name)
+        old, perm = snapshot(p)
+        if old is not None and name=='.config/rustyfiles/settings.toml':
+            data = visual_toml(old,data)
+        if old is not None and name in MERGE:
+            data = merged(old, data)
+        if old is not None:
+            mode = perm | (mode & 0o100)
+        if (old,perm) != (data,mode):
+            changes[name] = ((old,perm), (data,mode))
+    return changes
+
+def save(changes):
+    import datetime
+    key = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    folder = child(HOME, STATE.relative_to(HOME)/key)
+    folder.mkdir(parents=True,mode=0o700)
+    manifest = {}
+    for name,((old,perm),(new,mode)) in changes.items():
+        if old is not None:
+            write(folder/'prev'/name,old,0o600)
+        manifest[name] = dict(before=digest(old), perm=perm, after=digest(new), mode=mode)
+    write(folder/'index.json',json.dumps(manifest,indent=2).encode(),0o600)
+    print('Respaldo:', folder)
+    return key
+
+def previous(key):
+    require(re.fullmatch(r'\d{8}-\d{6}-\d{6}',key), 'Identificador de respaldo inválido')
+    folder = STATE/key
+    index = child(HOME,(folder/'index.json').relative_to(HOME))
+    changes = {}
+    for name,row in json.loads(index.read_text()).items():
+        require(name.startswith(('.config/','.local/share/','Pictures/')), 'Destino inválido')
+        now = snapshot(child(HOME,name))
+        old = None if row['before'] is None else child(folder/'prev',name).read_bytes()
+        require(digest(old)==row['before'], f'Respaldo incompleto: {name}')
+        if now == (old,row['perm']):
+            continue
+        require((digest(now[0]),now[1]) == (row['after'],row['mode']),
+                f'Cambio posterior en {name}. Se cancela la restauración antes de escribir.')
+        changes[name] = (now,(old,row['perm']))
+    return changes
+
+def apply(changes):
+    done = []
+    def priority(name):
+        return {'.config/quickshell/lucidbar/System.qml':1,ENTRY:2,'.config/hypr/hyprland.lua':3}.get(name,0)
+    try:
+        for name in sorted(changes,key=priority):
+            src,dst = changes[name]
+            p = child(HOME,name)
+            require(snapshot(p)==src, f'El archivo cambió: {p}')
+            write(p,*dst)
+            done.append(name)
+    except BaseException:
+        for name in reversed(done):
+            src,dst = changes[name]
+            if snapshot(HOME/name)==dst:
+                write(HOME/name,*src)
+        raise
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',nargs='?',default='plan',choices=['plan','install','restore','media','doctor'])
+    parser.add_argument('args',nargs='*',help='Módulos, ID del respaldo o ruta a TUF-Teto.zip')
+    parser.add_argument('-v','--verbose',action='store_true')
+    opt = parser.parse_args()
+    os.umask(0o077)
+    if opt.action=='doctor':
+        for tool in ('git','qs','Hyprland','kitty','awww','ffmpeg','matugen','jq','wpctl','pactl','easyeffects','brightnessctl','starship','rustc'):
+            print(f'{tool:18}',shutil.which(tool) or 'ausente')
+        print('Recursos privados:',sum((PRIVATE/k).is_file() for k in MEDIA),'de',len(MEDIA))
+        return
+    if opt.action!='plan':
+        require(os.geteuid()!=0, 'Utiliza tu usuario normal, sin sudo.')
+    if opt.action=='media':
+        require(len(opt.args)<=1,'Indica solo una fuente.')
+        return media(Path(opt.args[0]).expanduser() if opt.args else HOME)
+    if opt.action=='restore':
+        require(len(opt.args)==1,'Usa ./frost restore ID')
+        changes = previous(opt.args[0])
+    else:
+        names = set(opt.args) or NAMES.copy()
+        require(not names-NAMES, 'Módulos disponibles: '+', '.join(sorted(NAMES)))
+        if 'hyprland' in names or 'hdmi' in names:
+            names.add('lucid')
+        if 'lucid' in names:
+            names.add('audio')
+        print('Módulos:', ', '.join(sorted(names)))
+        changes = plan(names)
+    for name,(before,after) in changes.items():
+        if opt.verbose:
+            print('+' if before[0] is None else '-' if after[0] is None else '~', name)
+    print('Archivos por cambiar:',len(changes))
+    if opt.action=='plan' or not changes:
+        return
+    if opt.action=='install':
+        key = save(changes)
+    apply(changes)
+    if opt.action=='install':
+        print('Para revertir: ./frost restore',key)
+    print('Listo. Los servicios de usuario y la sesión no se han reiniciado.')
+
+if __name__=='__main__':
+    try:
+        main()
+    except (KeyError,OSError,ValueError,zipfile.BadZipFile) as exc:
+        sys.exit('No se completó la operación. '+str(exc))
