@@ -114,15 +114,27 @@ def render(cols,rows,cw,ch,info):
         if ih>=6:content.append(ink(37,cut(vals["GPU"],space)))
         if ih>=7:content.append(ink(37,cut(vals.get("Batería",vals["Disco"]),space)))
         if ih>=8:content.append(dots if space>=16 else pink("✿"))
-    img=f"\033_Ga=T,t=f,f=100,q=2,C=1,c={iw},r={ih};{path}\033\\"
-    lines=len(content)
-    # Desplazar antes de dibujar incluso al ejecutar fuji al final de la pantalla.
-    pre=1 if rows>=lines+4 else 0
-    out="\n"*(lines+pre)+f"\033[{lines}A\r"
+    # El dibujo ocupa celdas de texto. Al limpiar, redimensionar o desplazar la
+    # terminal, Kitty actualiza las mismas filas que contienen el saludo.
+    # https://sw.kovidgoyal.net/kitty/graphics-protocol/#unicode-placeholders
+    marks=tuple(map(chr,(0x305,0x30d,0x30e,0x310,0x312,0x33d,0x33e,0x33f,
+                          0x346,0x34a,0x34b,0x34c,0x350,0x351,0x352,0x357,
+                          0x35b,*range(0x363,0x370),*range(0x483,0x488),0x592)))
+    image_id=int.from_bytes(os.urandom(3),"big") or 1
+    rgb=f"{image_id>>16};{(image_id>>8)&255};{image_id&255}"
+    picture=(ROOT/"Fuji.png").is_file() and max(iw,ih)<=len(marks) and sys.stdout.encoding.lower() in ("utf-8","utf8")
+    out="\r\n" if rows>=len(content)+4 else "\r"
+    if picture:
+        out+=f"\033_Ga=T,t=f,f=100,q=2,U=1,C=1,i={image_id},c={iw},r={ih};{path}\033\\"
     for i,s in enumerate(content):
-        if i==top:out+=" "*x+img+"\r"
-        out+=(" "*left+s if s else "")+"\r\n"
-    return out+("\r\n" if pre else "")
+        if picture and top<=i<top+ih:
+            cells="".join("\U0010eeee"+marks[i-top]+marks[col] for col in range(iw))
+            out+=" "*x+ink("38;2;"+rgb,cells)
+            if s:out+=" "*max(0,left-x-iw)+s
+        elif s:
+            out+=" "*left+s
+        out+="\r\n"
+    return out+("\r\n" if rows>=len(content)+4 else "")
 def dimensions():
     import time
     def read():return struct.unpack("HHHH",fcntl.ioctl(1,termios.TIOCGWINSZ,b"\0"*8))
