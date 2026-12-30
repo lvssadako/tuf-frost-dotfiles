@@ -59,7 +59,7 @@ WidgetBody {
     readonly property var hoverGame: w.shown.find((g) => {
         return g.id === w.hoverId;
     }) || null
-    readonly property string emptyText: !w.scanned && !w.preview ? "" : (!w.found ? I18n.tr("Steam is not installed") : I18n.tr("No games installed yet"))
+    readonly property string emptyText: !w.scanned && !w.preview ? "" : (!w.found ? "Abre Steam o Heroic" : I18n.tr("No games installed yet"))
 
     function ago(ts) {
         if (!ts)
@@ -114,14 +114,26 @@ WidgetBody {
         return [Theme.accent, Theme.cSecondary, Theme.cTertiary][n % 3];
     }
 
+    function openLibrary(g) {
+        if (!w.preview)
+            Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/quickshell/frostgames/launcher.py", g ? g.id : "0"]);
+    }
+
     function start(g) {
-        if (w.preview || !g || w.launch.length === 0)
+        if (g && g.installed === false) {
+            w.openLibrary(g);
+            return;
+        }
+        if (w.preview || !g || (g.platform !== "epic" && w.launch.length === 0))
             return ;
 
         if (w.opt("gameModeOnLaunch") === true && Prefs.gameModeConfigured)
             Quickshell.execDetached(["bash", "-c", Prefs.gameModeOnRun]);
 
-        Quickshell.execDetached(w.launch.concat(["steam://rungameid/" + g.id]));
+        if (g.platform === "epic")
+            Quickshell.execDetached(["python3", "-B", Quickshell.env("HOME") + "/.config/quickshell/frostgames/steam.py", "play", g.id]);
+        else
+            Quickshell.execDetached(w.launch.concat(["steam://rungameid/" + g.id]));
         w.launchingId = g.id;
         launchingTimer.restart();
         // Steam writes the new play time once the game is up
@@ -153,7 +165,7 @@ WidgetBody {
     Process {
         id: scan
 
-        command: ["python3", Qt.resolvedUrl("steam-library.py").toString().replace("file://", "")]
+        command: ["python3", "-B", Quickshell.env("HOME") + "/.config/quickshell/frostgames/steam.py", "widget"]
 
         stdout: StdioCollector {
             onStreamFinished: {
@@ -215,6 +227,7 @@ WidgetBody {
 
         Text {
             anchors.right: parent.right
+            anchors.rightMargin: Theme.dp(35)
             anchors.baseline: shelfHead.baseline
             text: w.library.length === 0 ? "" : w.library.length + (w.library.length === 1 ? I18n.tr(" game") : I18n.tr(" games"))
             color: Theme.subtextDim
@@ -285,7 +298,8 @@ WidgetBody {
                             else if (w.hoverId === tile.modelData.id)
                                 w.hoverId = "";
                         }
-                        onClicked: w.start(tile.modelData)
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: event => event.button === Qt.RightButton ? w.start(tile.modelData) : w.openLibrary(tile.modelData)
                     }
 
                     Behavior on scale {
@@ -462,7 +476,7 @@ WidgetBody {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: (hero.game && w.launchingId === hero.game.id) ? I18n.tr("Starting…") : I18n.tr("Play")
+                        text: (hero.game && w.launchingId === hero.game.id) ? I18n.tr("Starting…") : (hero.game && hero.game.installed === false ? "Ficha" : I18n.tr("Play"))
                         color: Theme.fgAccent
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.dp(13)
@@ -529,7 +543,7 @@ WidgetBody {
                 anchors.left: listTitle.right
                 anchors.leftMargin: Theme.dp(8)
                 anchors.verticalCenter: parent.verticalCenter
-                text: w.library.length === 0 ? "" : I18n.tr("%1 installed", w.library.length)
+                text: w.library.length === 0 ? "" : w.latest.installed === false ? "Historial" : I18n.tr("%1 installed", w.library.length)
                 color: Theme.subtextDim
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.dp(10)
@@ -637,7 +651,8 @@ WidgetBody {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: w.start(row.modelData)
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: event => event.button === Qt.RightButton ? w.start(row.modelData) : w.openLibrary(row.modelData)
                         }
 
                     }
@@ -691,4 +706,28 @@ WidgetBody {
 
     }
 
+
+    Rectangle {
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.dp(10)
+        y: Theme.dp(w.variant === "list" ? 10 : 7)
+        width: Theme.dp(30)
+        height: width
+        radius: width / 2
+        color: Theme.alpha(Theme.bg, expand.containsMouse ? 0.96 : 0.7)
+        visible: !w.preview
+        WidgetGlyph {
+            anchors.centerIn: parent
+            name: "grid_view"
+            size: Theme.dp(17)
+            color: Theme.accent
+        }
+        MouseArea {
+            id: expand
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
+            onClicked: w.openLibrary(null)
+        }
+    }
 }
