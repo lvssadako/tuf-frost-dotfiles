@@ -48,6 +48,7 @@ Elige **Frost Auto** en Spotifast si quieres que su paleta siga a Lucid. La unid
 | Buscar, explorar y abrir ajustes | Super + S, Super + E y Super + I |
 | Capturar una región | Super + Shift + S |
 | Abrir el selector de fondo | Super + Alt + B |
+| Abrir la [biblioteca de juegos](gaming.md) | Super + G |
 | Abrir Zen, RustyFiles, Spotifast o Steam | Super + Alt + Z, E, P o G |
 | Brillo de teclado, AURA y perfil | F2/F3, F4 y F5 |
 | Brillo de pantalla y monitores | F7/F8 y F9 |
