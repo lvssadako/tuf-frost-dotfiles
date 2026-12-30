@@ -60,19 +60,20 @@ Item {
         id: level
         required property string kind
         readonly property bool volume: kind === "volume"
-        readonly property string label: volume ? "Volumen" : "Brillo"
+        readonly property bool micLevel: kind === "mic"
+        readonly property string label: micLevel ? "Nivel del micrófono" : volume ? "Volumen" : "Brillo"
         readonly property int value: drag.pressed ? drag.live : root.sliderValue(kind)
         width: parent.width
         height: Theme.dp(46)
-        enabled: volume ? !!(root.sink && root.sink.audio) : root.maxBrightness > 0
+        enabled: micLevel ? !!(root.source && root.source.audio) : volume ? !!(root.sink && root.sink.audio) : root.maxBrightness > 0
         opacity: enabled ? 1 : 0.45
         TapArea {
             id: levelIcon
             anchors.verticalCenter: parent.verticalCenter
             glyph: root.sliderIcon(level.kind)
-            label: level.volume ? "Silenciar o activar el sonido" : "Luz nocturna"
-            onTap: level.volume ? root.sliderIconClick(level.kind) : root.showView("nightlight")
-            onAlternate: root.showView(level.volume ? "output" : "nightlight")
+            label: level.micLevel ? "Silenciar o activar el micrófono" : level.volume ? "Silenciar o activar el sonido" : "Luz nocturna"
+            onTap: (level.volume || level.micLevel) ? root.sliderIconClick(level.kind) : root.showView("nightlight")
+            onAlternate: if (!level.micLevel) root.showView(level.volume ? "output" : "nightlight")
         }
         Caption {
             id: pct
@@ -90,7 +91,9 @@ Item {
             property int live: 0
             function moveTo(v) {
                 live = Math.round(Math.max(0, Math.min(100, v)))
-                root.sliderMove(level.kind, live)
+                if (level.micLevel) {
+                    if (root.source && root.source.audio) root.source.audio.volume = live / 100
+                } else root.sliderMove(level.kind, live)
             }
             preventStealing: true
             cursorShape: Qt.PointingHandCursor
@@ -332,6 +335,7 @@ Item {
                     width:parent.width
                     property int page:-1
                     property int first:0
+                    property bool showGain: false
                     readonly property var d:FrostState.snapshot
                     readonly property var cfg:d.cfg||({})
                     readonly property bool live:!!host && host.expanded && !host.inSubView && !host.showMore
@@ -344,7 +348,7 @@ Item {
                     readonly property var profiles:[["mix","Juego + música","headphones"],["game","Juegos","sports_esports"],["speech","Series · laptop","movie"],["film","Cine","videocam"],["music","Música","music_note"],["phones","Audífonos","headphones"],["night","Noche","nightlight"],["flat","Sin efectos","volume_up"]]
                     function send(k,v){FrostState.send(k,v)}
                     function toggle(i){page=page===i?-1:i}
-                    onLiveChanged:if(!live)page=-1
+                    onLiveChanged: if (!live) { page=-1; showGain=false }
                     Timer {interval:6400;running:bar.live;repeat:true;triggeredOnStart:true;onTriggered:bar.send("panel","1")}
                     implicitHeight:body.implicitHeight
                     height:implicitHeight
@@ -397,6 +401,52 @@ Item {
                     }
                     Column {
                         id:body;width:parent.width;spacing:bar.gap
+                        Rectangle {
+                            id: micBox
+                            visible: !!bar.d.voice
+                            width: parent.width
+                            height: Theme.dp(44) + (bar.showGain ? micGain.height : 0)
+                            color: "#12ffffff"; radius: Theme.dp(14)
+                            readonly property string stateKey: FrostState.ready ? (bar.d.voice || "") : "offline"
+                            readonly property string detail: {
+                                if (stateKey === "bypass") return "Omisión global"
+                                if (stateKey === "offline") return "Sin conexión"
+                                if (stateKey === "custom") return "Personalizado"
+                                if (!root.source || !root.source.audio) return "Sin entrada"
+                                return root.micMuted ? "Silenciado" : root.micPercent + " %"
+                            }
+                            TapArea {
+                                width: parent.width - micModes.width - Theme.dp(5); height: Theme.dp(44)
+                                label: "Nivel de micrófono · " + micBox.detail
+                                onTap: bar.showGain = !bar.showGain
+                                Icon { x: Theme.dp(10); anchors.verticalCenter: parent.verticalCenter; name: root.micMuted ? "mic_off" : "mic"; size: Theme.dp(20); color: root.inkAccent }
+                                Column {
+                                    x: Theme.dp(36); width: Math.max(0,parent.width - x - Theme.dp(21)); anchors.verticalCenter: parent.verticalCenter
+                                    Caption { width: parent.width; text: "Micrófono"; font.pixelSize: Theme.dp(13); font.weight: Font.DemiBold }
+                                    Caption { width: parent.width; text: micBox.detail; font.pixelSize: Theme.dp(11); color: "#cfffffff" }
+                                }
+                                Icon { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; name: bar.showGain ? "expand_less" : "expand_more"; size: Theme.dp(18); color: root.paper }
+                            }
+                            Row {
+                                id: micModes
+                                anchors.right: parent.right; anchors.rightMargin: Theme.dp(5)
+                                y: Theme.dp(5); spacing: Theme.dp(4)
+                                Repeater {
+                                    model: [["direct","Directo"],["clean","Voz A16"]]
+                                    Chip {
+                                        required property var modelData
+                                        title: modelData[1]; chosen: micBox.stateKey === modelData[0]
+                                        width: Math.floor(micBox.width * .243); height: Theme.dp(34)
+                                        small: true
+                                        enabled: FrostState.ready && micBox.stateKey !== "bypass"
+                                        Accessible.checkable: true
+                                        Accessible.checked: chosen
+                                        onTap: bar.send("voice",modelData[0])
+                                    }
+                                }
+                            }
+                            Level { id: micGain; y: Theme.dp(44); visible: bar.showGain; kind: "mic" }
+                        }
                         TapArea {
                             id: chooseProfile
                             width: parent.width; height: Theme.dp(48)

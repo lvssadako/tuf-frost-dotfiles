@@ -27,12 +27,54 @@
 
 Abre las capturas para ampliarlas. Se tomaron en una sesión de prueba de QuickShell con música e indicadores de ejemplo.
 
+### Lucid Gaming 1.5
+
+Abre la biblioteca con **Super + G**. En Global verás la barra lateral completa. En Teto empieza plegada. Cada tema recuerda tu elección. Ajusta las columnas con **−** y **+** o abre la ficha con un doble clic.
+
+| Global · Biblioteca de Steam y Epic | Teto · Barra compacta |
+| :---: | :---: |
+| [![Biblioteca Glacier con ocho columnas y barra lateral](docs/previews/gaming-fuji.webp)](docs/previews/gaming-fuji.webp) | [![Biblioteca Teto con Silver Palace seleccionado](docs/previews/gaming-teto.webp)](docs/previews/gaming-teto.webp) |
+| **Final Fantasy VII Remake Intergrade · Steam** | **Silver Palace · Epic Games / Heroic** |
+| [![Ficha de Steam con logros y rendimiento](docs/previews/game-fuji.webp)](docs/previews/game-fuji.webp) | [![Ficha de Epic con información de Heroic](docs/previews/game-teto.webp)](docs/previews/game-teto.webp) |
+
+Las sesiones, los recuentos y el progreso son ejemplos. Las portadas proceden de las cachés locales de los clientes. [Configurar Steam, Heroic y unidades externas](docs/gaming.md).
+
 <details>
-<summary><strong>Lucid · Comparar los centros de control</strong></summary>
+<summary><strong>Menú contextual y colecciones</strong></summary>
 
-El panel conserva la posición de los controles al cambiar de tema. Pulsa el icono de Wi-Fi o Bluetooth para activarlo, o su nombre para elegir una red o un dispositivo. La fila de audio abre el mezclador.
+Haz clic derecho en una portada para jugar, abrir la ficha, añadir a favoritos, organizar colecciones o marcar como pendiente.
 
-![Centros de control de Lucid con Fuji a la izquierda y Teto a la derecha](docs/Lucid-Centros-Vista.png)
+[![Menú contextual en la biblioteca Teto](docs/previews/game-menu.webp)](docs/previews/game-menu.webp)
+
+</details>
+
+### Rendimiento en pantalla · Alt + R
+
+Consulta FPS, 1 % bajo, tiempo por fotograma y uso de recursos. Vuelve a pulsar **Alt + R** para ocultar el panel. Las capturas muestran una prueba de Vulkan. El guion indica que no había lectura disponible.
+
+<p align="center">
+  <img src="docs/previews/hud-fuji.png" width="38%" alt="HUD Global · Fuji">
+  <img src="docs/previews/hud-teto.png" width="38%" alt="HUD Teto · Midnight Glass">
+</p>
+
+Para medir FPS en Steam y Heroic de Flatpak, instala la [capa Vulkan de 64 bits](docs/performance.md).
+
+### Centro de control · TUF Frost Voz 1.1
+
+Elige **Directo** o **Voz A16** para el micrófono. Pulsa el nombre para ajustar su nivel y el botón grande para silenciarlo. El perfil de entrada se mantiene al alternar entre Normal, Juego y Cine.
+
+<p align="center">
+  <a href="docs/previews/voz.png"><img src="docs/previews/voz.png" width="80%" alt="Entrada independiente y nivel de micrófono en Fuji y Teto"></a>
+</p>
+
+Con los módulos `lucid` y `audio` instalados, guarda tus ajustes de entrada de EasyEffects, ejecuta `touch ~/.config/tuf-frost/voz-a16.activa` y vuelve a entrar en la sesión. Elige **Voz A16** para aplicar RNNoise, ecualización, compresión y limitador. La omisión global afecta a las dos cadenas. [Instalación y recuperación de Voz 1.1](docs/voz.md).
+
+<details>
+<summary><strong>Kitty · Fuji 1.2</strong></summary>
+
+La imagen de Fuji sigue las celdas del saludo y se desplaza con el texto. Al limpiar la terminal, el dibujo desaparece. Vista de ejemplo generada con el saludo y los colores del módulo.
+
+[![Saludo Fuji con el prompt debajo de la imagen](docs/previews/kitty.png)](docs/previews/kitty.png)
 
 </details>
 
@@ -104,7 +146,7 @@ Combina los nombres con `./frost plan` para revisar tu selección y con `./frost
 | [`lucid`](modules/lucid/) | Barra, centro de control 1.1, widgets, reproductor MPRIS, efecto cristal y Matugen |
 | [`teto`](modules/teto/) | Modo carmesí, galería, fondos animados opcionales y regreso al tema global |
 | [`hyprland`](modules/hyprland/) | Configuración Lua, ventanas, atajos, teclas ASUS e inicio de sesión |
-| [`audio`](modules/audio/) | Ocho perfiles de EasyEffects, mezclador y detección de juegos |
+| [`audio`](modules/audio/) | Ocho perfiles de salida, dos de micrófono, mezclador y detección de juegos |
 | [`spotifast`](modules/spotifast/) | Seis paletas, Frost Auto, minirreproductor Teto 0401 y tres visualizadores MilkDrop |
 | [`kitty`](modules/kitty/) | Tema Fuji, Bash, Fish y compatibilidad opcional con Starship |
 | [`hdmi`](modules/hdmi/) | Fondo para la TV en `HDMI-A-1` y servicio de usuario |
@@ -112,6 +154,10 @@ Combina los nombres con `./frost plan` para revisar tu selección y con `./frost
 | [`rustyfiles`](modules/rustyfiles/) | Distribución, iconos y apariencia del explorador |
 
 El instalador añade `audio` al elegir `lucid`. Tanto `hdmi` como `hyprland` incluyen `lucid`. Si ya usas Lucid, puedes instalar `teto` por separado.
+
+## Biblioteca de Steam y Epic Games
+
+Pulsa **Super + G** o abre **TUF Frost Gaming**. La [biblioteca de Lucid](docs/gaming.md) sigue el tema Fuji o Kasane Teto y permite buscar juegos, crear colecciones y consultar fichas con tiempo jugado y logros. Combina Steam con los juegos de Epic Games que Heroic guarda localmente y señala las unidades sin montar.
 
 ## Galería personal
 
@@ -161,7 +207,7 @@ La restauración se detiene si detecta cambios posteriores. Revisa la [guía de 
 Para incorporar rutas nuevas, añádelas con `git add` y regenera `files.txt` con `python3 scripts/index.py`. Comprueba el instalador, los dos modos de Lucid y la geometría del reproductor.
 
 ```bash
-python3 tests/test_frost.py -v
+python3 -m unittest discover -s tests -v
 bash tests/lucid.sh
 python3 spotifast/compilar.py --prueba
 ```

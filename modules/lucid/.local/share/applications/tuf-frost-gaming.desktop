@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TUF Frost Gaming
+Comment=Biblioteca de juegos de Steam y Epic Games
+Exec=/usr/bin/python3 "@@HOME@@/.config/quickshell/frostgames/launcher.py"
+Icon=@@HOME@@/.config/quickshell/frostgames/logo.png
+Terminal=false
+Categories=Game;
+Keywords=Juegos;Steam;Epic Games;Heroic;Biblioteca;Lucid;

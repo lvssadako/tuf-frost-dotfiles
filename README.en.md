@@ -27,12 +27,54 @@
 
 Open either screenshot for the full-size view. These previews use a QuickShell test session with sample playback and system data.
 
+### Lucid Gaming 1.5
+
+Press **Super + G** to open the library. The sidebar starts expanded in Global and collapsed in Teto. Each theme remembers your choice. Use **−** and **+** to resize the covers or double-click one to see details.
+
+| Global · Steam and Epic library | Teto · Compact sidebar |
+| :---: | :---: |
+| [![Glacier library with eight columns and full sidebar](docs/previews/gaming-fuji.webp)](docs/previews/gaming-fuji.webp) | [![Teto library with Silver Palace selected](docs/previews/gaming-teto.webp)](docs/previews/gaming-teto.webp) |
+| **Final Fantasy VII Remake Intergrade · Steam** | **Silver Palace · Epic Games / Heroic** |
+| [![Steam details with achievements and performance](docs/previews/game-fuji.webp)](docs/previews/game-fuji.webp) | [![Epic game details with Heroic launcher information](docs/previews/game-teto.webp)](docs/previews/game-teto.webp) |
+
+Play history, counts and progress are examples. Artwork comes from local client caches. [Set up Steam, Heroic and external drives (ES)](docs/gaming.md).
+
 <details>
-<summary><strong>Lucid · Compare the control centers</strong></summary>
+<summary><strong>Context menu and collections</strong></summary>
 
-The controls stay in place when you switch themes. Click the Wi-Fi or Bluetooth icon to toggle it, or click its label to choose a network or device. The audio row opens the mixer.
+Right-click a cover to play, open details, add a favorite, organize collections or mark a game for later.
 
-![Lucid control centers with Fuji on the left and Teto on the right](docs/Lucid-Centros-Vista.png)
+[![Context menu in the Teto library](docs/previews/game-menu.webp)](docs/previews/game-menu.webp)
+
+</details>
+
+### Performance overlay · Alt + R
+
+Check FPS, 1% lows, frame time and resource usage. Press **Alt + R** again to hide the overlay. Screenshots show a Vulkan test. A dash means a reading was unavailable.
+
+<p align="center">
+  <img src="docs/previews/hud-fuji.png" width="38%" alt="HUD Global · Fuji">
+  <img src="docs/previews/hud-teto.png" width="38%" alt="HUD Teto · Midnight Glass">
+</p>
+
+For FPS in Steam and Heroic Flatpaks, install the [64-bit Vulkan layer (ES)](docs/performance.md).
+
+### Control center · TUF Frost Voice 1.1
+
+Choose **Directo** for an unfiltered microphone or **Voz A16** for voice processing. Click the label to adjust input level or the large button to mute. Switching playback modes keeps the microphone profile in place.
+
+<p align="center">
+  <a href="docs/previews/voz.png"><img src="docs/previews/voz.png" width="80%" alt="Independent microphone presets and level in Fuji and Teto"></a>
+</p>
+
+After installing the `lucid` and `audio` modules, save your EasyEffects input settings, run `touch ~/.config/tuf-frost/voz-a16.activa` and sign in again. **Voz A16** uses RNNoise, EQ, compression and limiting. Global bypass affects both pipelines. [Voice setup and recovery (ES)](docs/voz.md).
+
+<details>
+<summary><strong>Kitty · Fuji 1.2</strong></summary>
+
+The Fuji artwork tracks the greeting’s cells, scrolls with the text and disappears when you clear the terminal. This preview uses the module’s greeting and palette with sample data.
+
+[![Fuji greeting with the prompt below the artwork](docs/previews/kitty.png)](docs/previews/kitty.png)
 
 </details>
 
@@ -100,7 +142,7 @@ Pass any combination of module names to `./frost plan` to preview the changes, t
 | [`lucid`](modules/lucid/) | Bar, control center 1.1, widgets, MPRIS player, glass effect and Matugen |
 | [`teto`](modules/teto/) | Crimson theme, gallery, optional live wallpapers and global theme restoration |
 | [`hyprland`](modules/hyprland/) | Lua configuration, window management, ASUS keys, shortcuts and startup |
-| [`audio`](modules/audio/) | Eight EasyEffects profiles, mixer and game detection |
+| [`audio`](modules/audio/) | Eight output profiles, two microphone profiles, mixer and game detection |
 | [`spotifast`](modules/spotifast/) | Six palettes, Frost Auto, Teto 0401 mini player and three MilkDrop visualizers |
 | [`kitty`](modules/kitty/) | Fuji theme, Bash, Fish and optional Starship integration |
 | [`hdmi`](modules/hdmi/) | TV wallpaper on `HDMI-A-1` and a user service |
@@ -108,6 +150,10 @@ Pass any combination of module names to `./frost plan` to preview the changes, t
 | [`rustyfiles`](modules/rustyfiles/) | File manager layout, icons and appearance |
 
 The installer adds `audio` when you select `lucid`. Both `hdmi` and `hyprland` include `lucid`. You can install `teto` on its own if you already use Lucid.
+
+## Steam and Epic Games library
+
+Press **Super + G** or open **TUF Frost Gaming**. The [Lucid library](docs/gaming.md) follows the Fuji and Kasane Teto themes. Search your Steam library and the Epic Games catalog cached by Heroic, organize collections and view game details, playtime and cached achievements. Disconnected drives are listed separately.
 
 ## Wallpapers
 
@@ -155,7 +201,7 @@ Restoration stops if files have changed since installation. Follow the [recovery
 Stage new paths with `git add` and rebuild `files.txt` with `python3 scripts/index.py`. Test the installer, both Lucid modes and the player layout.
 
 ```bash
-python3 tests/test_frost.py -v
+python3 -m unittest discover -s tests -v
 bash tests/lucid.sh
 python3 spotifast/compilar.py --prueba
 ```

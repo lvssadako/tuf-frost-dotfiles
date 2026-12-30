@@ -70,14 +70,30 @@ do
             hl.dispatch(hl.dsp.focus({ workspace = "name:FrostDesktop" }))
         end
     end
+    -- >>> TUF Frost | Cambio de ventana 1.3
+    -- Hyprland reports 1 for maximized, 2 for actual fullscreen.
+    local function frostCycle(forward)
+        local before = hl.get_active_window()
+        local maximize = before and before.fullscreen == 1 and not before.floating
+        local workspace = maximize and before.workspace
+        local origin = maximize and before.address
+        hl.dispatch(hl.dsp.window.cycle_next({ next = forward }))
+        if not workspace then return end
+        local target = hl.get_active_window()
+        if target and target.address ~= origin and not target.floating and not target.pinned
+            and (target.fullscreen or 0) == 0 and target.workspace and target.workspace.id == workspace.id then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set" }))
+        end
+    end
     hl.unbind("ALT + TAB")
     hl.unbind("ALT + Tab")
     hl.unbind("ALT + tab")
-    hl.bind("ALT + Tab", hl.dsp.window.cycle_next({ next = true }), { description = "Frost | Ventana siguiente" })
+    hl.bind("ALT + Tab", function() frostCycle(true) end, { description = "Frost | Ventana siguiente" })
     hl.unbind("ALT + SHIFT + TAB")
     hl.unbind("ALT + SHIFT + Tab")
     hl.unbind("ALT + SHIFT + tab")
-    hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { description = "Frost | Ventana anterior" })
+    hl.bind("ALT + SHIFT + Tab", function() frostCycle(false) end, { description = "Frost | Ventana anterior" })
+    -- <<< TUF Frost | Cambio de ventana 1.3
     hl.unbind("ALT + F4")
     hl.unbind("ALT + f4")
     hl.bind("ALT + F4", hl.dsp.window.close(), { description = "Frost | Cerrar ventana" })
@@ -178,5 +194,16 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURC
 end
 -- <<< TUF Teclas ASUS 1
 -- >>> TUF Frost | Mantener maximización al cambiar de ventana
-hl.config({ misc = { on_focus_under_fullscreen = 1 } })
+hl.config({
+    misc = { on_focus_under_fullscreen = 2, exit_window_retains_fullscreen = 0 },
+    layers = { allow_new_top_layers_over_existing_fullscreen = false },
+})
 -- <<< TUF Frost | Mantener maximización al cambiar de ventana
+
+-- >>> TUF Frost Gaming
+hl.bind("SUPER + G", hl.dsp.exec_cmd("python3 ~/.config/quickshell/frostgames/launcher.py"), { description = "TUF Frost | Biblioteca de juegos" })
+-- <<< TUF Frost Gaming
+
+-- >>> TUF Frost Performance
+hl.bind("ALT + R", hl.dsp.exec_cmd("python3 ~/.config/quickshell/frosthud/toggle.py"), { description = "TUF Frost | Rendimiento en pantalla" })
+-- <<< TUF Frost Performance
