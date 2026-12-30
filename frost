@@ -166,13 +166,13 @@ def save(changes):
     print('Respaldo:', folder)
     return key
 
-def previous(key):
+def previous(key, extra_paths=()):
     require(re.fullmatch(r'\d{8}-\d{6}-\d{6}',key), 'Identificador de respaldo inválido')
     folder = STATE/key
     index = child(HOME,(folder/'index.json').relative_to(HOME))
     changes = {}
     for name,row in json.loads(index.read_text()).items():
-        require(name.startswith(('.config/','.local/share/','Pictures/')), 'Destino inválido')
+        require(name in extra_paths or name.startswith(('.config/','.local/share/','Pictures/')), 'Destino inválido')
         now = snapshot(child(HOME,name))
         old = None if row['before'] is None else child(folder/'prev',name).read_bytes()
         require(digest(old)==row['before'], f'Respaldo incompleto: {name}')
