@@ -1,0 +1,46 @@
+{
+  "pinnedApps": [
+    {
+      "appId": "app.zen_browser.zen",
+      "appKey": "app.zen_browser.zen",
+      "command": "flatpak run app.zen_browser.zen",
+      "iconName": "app.zen_browser.zen",
+      "name": "Zen"
+    },
+    {
+      "appId": "rustyfiles",
+      "appKey": "rustyfiles",
+      "command": "rustyfiles",
+      "iconName": "rustyfiles",
+      "name": "RustyFiles"
+    },
+    {
+      "appId": "spotifast",
+      "appKey": "spotifast",
+      "command": "spotifast",
+      "iconName": "spotifast",
+      "name": "Spotifast"
+    },
+    {
+      "appId": "com.valvesoftware.Steam",
+      "appKey": "com.valvesoftware.Steam",
+      "command": "flatpak run com.valvesoftware.Steam",
+      "iconName": "com.valvesoftware.Steam",
+      "name": "Steam"
+    },
+    {
+      "appId": "kitty",
+      "appKey": "kitty",
+      "command": "kitty",
+      "iconName": "kitty",
+      "name": "Kitty"
+    },
+    {
+      "appId": "Chatgpt",
+      "appKey": "chatgpt",
+      "command": "chatgpt",
+      "iconName": "chatgpt",
+      "name": "ChatGPT"
+    }
+  ]
+}

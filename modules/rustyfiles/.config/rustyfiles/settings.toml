@@ -1,0 +1,13 @@
+animations = "system"
+backdrop = "mica"
+background_opacity = 0.20000000298023224
+compact_items = false
+compact_menus = false
+compact_window = false
+default_grid_size = 2
+default_row_size = 1
+icon_theme = "windows"
+show_dot_files = true
+show_extensions = true
+show_system_files = false
+theme = "system"

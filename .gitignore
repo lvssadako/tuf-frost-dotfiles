@@ -1,0 +1,27 @@
+# Material personal, estados y salidas locales
+/privado/
+/dist/
+.env*
+*.env.local
+*.log
+*.sqlite*
+*.lock
+*~
+*.bak
+*.orig
+*.rej
+__pycache__/
+*.py[cod]
+*.qmlc
+*.jsc
+.cache/
+.local/state/
+target/
+**/node_modules/
+**/history.json
+**/credentials*
+**/tokens.json
+**/session.json
+**/anterior.json
+**/instalado.json
+**/tuf-0401-preset-backup/

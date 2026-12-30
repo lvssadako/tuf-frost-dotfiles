@@ -1,0 +1,6 @@
+[Unit]
+Description=Detectar los cambios de tema de Lucid para Spotifast
+[Path]
+PathChanged=%h/.cache/current_theme
+[Install]
+WantedBy=default.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Actualizar la paleta Frost Auto
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 "%h/.local/share/tuf-spotifast/seguir.py" "%h/.config/spotifast/themes"
+NoNewPrivileges=yes

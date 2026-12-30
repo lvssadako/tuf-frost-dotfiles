@@ -1,0 +1,13 @@
+* text=auto
+*.jpg binary
+*.png binary
+*.webp binary
+*.wmz binary
+*.qsb binary
+*.ttf binary
+*.oga binary
+*.patch -text
+spotifast/source/** -text
+
+*.milk -text
+*.txt -text

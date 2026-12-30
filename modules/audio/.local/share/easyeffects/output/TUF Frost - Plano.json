@@ -1,0 +1,21 @@
+{
+  "output": {
+    "plugins_order": [],
+    "blocklist": [
+      "Spotify",
+      "spotify",
+      "Spotifast",
+      "spotifast",
+      "Spotifast Soloist",
+      "Spotifast Soloist processing",
+      "mpv",
+      "MPV",
+      "Discord",
+      "discord",
+      "discord-phoenix",
+      "Discord Phoenix",
+      "VLC media player",
+      "vlc"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "apps": false,
+  "cadence": false,
+  "films": false,
+  "gaming": true,
+  "hz": false,
+  "island": true,
+  "mode": "auto",
+  "quiet": false,
+  "remember": false
+}

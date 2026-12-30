@@ -1,0 +1,15 @@
+# TUF Frost | Fondo TV v1.1
+[Unit]
+Description=Fondo de la TV de TUF Frost para Hyprland
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 "%h/.local/share/tuf-frost/fondo-tv/inicio.py" --inicio
+TimeoutStartSec=35
+
+[Install]
+WantedBy=hyprland-session.target graphical-session.target

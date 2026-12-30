@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Kasane Teto
+GenericName=Temas de escritorio
+Comment=Fondos y colores para TUF Frost
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py"
+Icon=@@HOME@@/.local/share/tuf-kasane-teto/teto.svg
+Keywords=Teto;Frost;Lucid;Wallpaper;
+Categories=Settings;DesktopSettings;
+Terminal=false
+Actions=Toggle;Next;Restore;
+
+[Desktop Action Toggle]
+Name=Alternar modo Teto
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" toggle
+
+[Desktop Action Next]
+Name=Siguiente fondo de Teto
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" next
+
+[Desktop Action Restore]
+Name=Restaurar escritorio
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" off
