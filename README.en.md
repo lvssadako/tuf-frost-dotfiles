@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Two themes for one desktop.</strong><br>
+  <strong>One desktop, four modes in Lucid.</strong><br>
   Nine modules for customizing Fedora on the ASUS TUF Gaming A16.
 </p>
 
@@ -19,6 +19,18 @@
 </p>
 
 ## Previews
+
+### Frost Modes
+
+**1** Kasane Teto　·　**2** Hatsune Miku　·　**3** Asuka Langley　·　**4** Rei Ayanami
+
+Switch Lucid’s palette and wallpaper in one window. Each mode remembers your selection. Press **0** to restore the previous desktop, including Nagi if it was active.
+
+[![Frost Modes showing all four palettes and the offline Teto gallery](docs/previews/modes.webp)](#wallpapers)
+
+[Install the selector and complete the 60-wallpaper collection](#wallpapers)
+
+### Desktop and player
 
 | Fuji · Global mode | Kasane Teto · Midnight Glass |
 | :---: | :---: |
@@ -140,7 +152,7 @@ Pass any combination of module names to `./frost plan` to preview the changes, t
 | Module | What it configures |
 | --- | --- |
 | [`lucid`](modules/lucid/) | Bar, control center 1.1, widgets, MPRIS player, glass effect and Matugen |
-| [`teto`](modules/teto/) | Crimson theme, gallery, optional live wallpapers and global theme restoration |
+| [`teto`](modules/teto/) | Frost Modes, four palettes, gallery and desktop restoration |
 | [`hyprland`](modules/hyprland/) | Lua configuration, window management, ASUS keys, shortcuts and startup |
 | [`audio`](modules/audio/) | Eight output profiles, two microphone profiles, mixer and game detection |
 | [`spotifast`](modules/spotifast/) | Six palettes, Frost Auto, Teto 0401 mini player and three MilkDrop visualizers |
@@ -157,10 +169,19 @@ Press **Super + G** or open **TUF Frost Gaming**. The [Lucid library](docs/gamin
 
 ## Wallpapers
 
-Open **Kasane Teto** in the launcher, choose an illustration and select **Activar modo Teto**. Choose **Restaurar escritorio** to bring back your previous theme. You can also toggle the theme, advance to the next wallpaper or turn Teto off from a terminal.
+Start with a global wallpaper selected in Lucid and `awww` running. Run these commands from the repository root. The module keeps the name `teto` for shortcut compatibility. The second command uses `curl` and ImageMagick 7 to import the external artwork for personal use.
 
 ```bash
-python3 ~/.local/share/tuf-kasane-teto/teto.py toggle
+./frost install teto
+python3 ~/.local/share/tuf-kasane-teto/teto.py sync
+```
+
+Find **Frost Modes** in your launcher. Click a character or press **1–4**. Scroll or press **Page Up / Page Down** to browse. Click a thumbnail to apply it or right-click web artwork to open its source. Press **0** to restore the desktop and **Esc** to close.
+
+Each full collection contains **12 web wallpapers and 3 AI-generated images**. Git includes the generated art and the [source and credit list](modules/teto/.local/share/tuf-kasane-teto/web.json). Downloads stay in `~/.local/share/tuf-frost/mode-art/`. If any are unavailable, repeat `sync` and reopen the picker. **My wallpapers** keeps your local extras, including Teto videos, separate from these counts.
+
+```bash
+python3 ~/.local/share/tuf-kasane-teto/teto.py miku
 python3 ~/.local/share/tuf-kasane-teto/teto.py next
 python3 ~/.local/share/tuf-kasane-teto/teto.py off
 ```
@@ -168,7 +189,7 @@ python3 ~/.local/share/tuf-kasane-teto/teto.py off
 <details>
 <summary><strong>Import three optional third-party wallpapers and four videos</strong></summary>
 
-This repository includes nine illustrations. The other seven items stay in `privado/`, outside Git. The picker hides missing files and keeps their original numbering. See [sources and credits (ES)](docs/creditos.md).
+The classic Teto gallery includes nine illustrations. The other seven items stay in `privado/`, outside Git. The picker hides missing files and keeps their original numbering. See [sources and credits (ES)](docs/creditos.md).
 
 If your account already has all 16 wallpapers, run `./frost media` before installing the module. On another computer, import your own archive.
 

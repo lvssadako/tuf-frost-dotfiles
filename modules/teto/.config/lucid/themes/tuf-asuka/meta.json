@@ -1,0 +1,10 @@
+{
+  "id": "tuf-asuka",
+  "name": "Asuka Langley",
+  "desc": "Amber · Sunset",
+  "swatchBg": "#201714",
+  "swatchAccent": "#ffac78",
+  "source": "TUF Frost",
+  "detected": "Lucid",
+  "user": true
+}

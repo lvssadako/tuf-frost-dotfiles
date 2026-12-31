@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Dos temas para un mismo escritorio.</strong><br>
+  <strong>Un escritorio, cuatro modos en Lucid.</strong><br>
   Nueve módulos para personalizar Fedora en la ASUS TUF Gaming A16.
 </p>
 
@@ -19,6 +19,18 @@
 </p>
 
 ## Vistas previas
+
+### Frost Modes
+
+**1** Kasane Teto　·　**2** Hatsune Miku　·　**3** Asuka Langley　·　**4** Rei Ayanami
+
+Cambia la paleta y el fondo de Lucid desde una sola ventana. Cada modo recuerda tu selección. Pulsa **0** para volver al escritorio anterior, incluido Nagi si estaba activo.
+
+[![Selector de Frost Modes con las cuatro paletas y la galería de Teto sin conexión](docs/previews/modes.webp)](#galería-personal)
+
+[Instalar el selector y completar los 60 fondos](#galería-personal)
+
+### Escritorio y reproductor
 
 | Fuji · Modo global | Kasane Teto · Midnight Glass |
 | :---: | :---: |
@@ -144,7 +156,7 @@ Combina los nombres con `./frost plan` para revisar tu selección y con `./frost
 | Módulo | Qué configura |
 | --- | --- |
 | [`lucid`](modules/lucid/) | Barra, centro de control 1.1, widgets, reproductor MPRIS, efecto cristal y Matugen |
-| [`teto`](modules/teto/) | Modo carmesí, galería, fondos animados opcionales y regreso al tema global |
+| [`teto`](modules/teto/) | Frost Modes, cuatro paletas, galería y restauración del escritorio |
 | [`hyprland`](modules/hyprland/) | Configuración Lua, ventanas, atajos, teclas ASUS e inicio de sesión |
 | [`audio`](modules/audio/) | Ocho perfiles de salida, dos de micrófono, mezclador y detección de juegos |
 | [`spotifast`](modules/spotifast/) | Seis paletas, Frost Auto, minirreproductor Teto 0401 y tres visualizadores MilkDrop |
@@ -161,10 +173,19 @@ Pulsa **Super + G** o abre **TUF Frost Gaming**. La [biblioteca de Lucid](docs/g
 
 ## Galería personal
 
-Busca **Kasane Teto** en el lanzador, selecciona una ilustración y pulsa **Activar modo Teto**. Para volver al fondo anterior, elige **Restaurar escritorio**. También puedes alternar el tema, avanzar al siguiente fondo o salir desde la terminal.
+En una sesión de Lucid con un fondo global seleccionado y `awww` activo, ejecuta estos comandos desde la raíz del repositorio. Conservamos el nombre del módulo `teto` por compatibilidad con tus atajos. El segundo comando usa `curl` e ImageMagick 7 para importar las imágenes externas de uso personal.
 
 ```bash
-python3 ~/.local/share/tuf-kasane-teto/teto.py toggle
+./frost install teto
+python3 ~/.local/share/tuf-kasane-teto/teto.py sync
+```
+
+Busca **Frost Modes** en el lanzador. Elige un personaje con un clic o con **1–4**. Cambia de página con la rueda o **Re Pág / Av Pág**. Haz clic en una miniatura para aplicarla o clic derecho en un fondo web para abrir su fuente. **0** restaura el escritorio y **Esc** cierra el selector.
+
+Cada colección completa tiene **12 fondos de internet y 3 generados con IA**. El repositorio incluye los generados y el [catálogo con enlaces y créditos](modules/teto/.local/share/tuf-kasane-teto/web.json). Las descargas quedan en `~/.local/share/tuf-frost/mode-art/`. Si alguna falla, repite `sync` y vuelve a abrir el selector. Los fondos locales, incluidos los videos de Teto, aparecen en **Mis fondos** y quedan fuera del recuento.
+
+```bash
+python3 ~/.local/share/tuf-kasane-teto/teto.py miku
 python3 ~/.local/share/tuf-kasane-teto/teto.py next
 python3 ~/.local/share/tuf-kasane-teto/teto.py off
 ```
@@ -172,7 +193,7 @@ python3 ~/.local/share/tuf-kasane-teto/teto.py off
 <details>
 <summary><strong>Importar tres fondos externos y cuatro videos opcionales</strong></summary>
 
-El repositorio incluye nueve ilustraciones. Los otros siete recursos se guardan en `privado/`, fuera de Git. El selector oculta los archivos ausentes y conserva la numeración del catálogo. Consulta las [fuentes y los créditos](docs/creditos.md).
+La galería clásica de Teto incluye nueve ilustraciones. Los otros siete recursos se guardan en `privado/`, fuera de Git. El selector oculta los archivos ausentes y conserva la numeración del catálogo. Consulta las [fuentes y los créditos](docs/creditos.md).
 
 Si ya tienes los 16 fondos instalados en tu cuenta, ejecuta `./frost media` antes de instalar el módulo. En otro equipo, usa tu propia copia del archivo.
 

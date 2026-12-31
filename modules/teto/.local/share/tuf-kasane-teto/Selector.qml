@@ -1,191 +1,300 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
 import Quickshell
 import Quickshell.Io
-import Quickshell.Widgets
 
 ShellRoot {
     id: root
-    readonly property var catalog: JSON.parse(Quickshell.env("TETO_CATALOG"))
-    property var info: JSON.parse(Quickshell.env("TETO_INITIAL"))
-    readonly property string app: Quickshell.env("TETO_APP")
-    property int filter: 0
-    property string error: ""
-    property string result: ""
-    readonly property var entries: {
-        const order = [9,10,11,12,13,14,15,8,0,1,2,3,4,5,6,7]
-        return order.filter(i => catalog[i].available !== false).filter(i => root.filter === 0 || (root.filter === 1 ? i >= 8 : root.filter === 2 ? !catalog[i].time : !!catalog[i].time))
+    FileView {
+        id: source
+        path: Quickshell.env("FROST_MODES")
+        blockLoading: true
     }
-    function run(arg) {
-        if (process.running) return
-        error = ""; result = ""
-        process.command = ["/usr/bin/python3", app + "/teto.py", arg]
-        process.running = true
+    readonly property var data: JSON.parse(source.text())
+    readonly property var profiles: data.profiles
+    property var state: data.state
+    property int selected: Math.max(0, profiles.findIndex(p => p.key === state.mode))
+    readonly property var profile: profiles[selected]
+    property bool archive: false
+    property string notice: ""
+    property bool failed: false
+    property bool busy: false
+    readonly property color accent: profile.color
+    readonly property var items: profile.items.filter(r => !!r.archive === archive)
+    property int page: 0
+    readonly property int pages: Math.max(1, Math.ceil(items.length / 5))
+    function flip(delta) {
+        page = (page + delta + pages) % pages
+    }
+    function reveal() {
+        if (state.mode === profile.key) {
+            let row = profile.items.find(r => r.n === state.current)
+            if (row) {
+                archive = row.archive
+                page = Math.max(0, Math.floor(items.indexOf(row) / 5))
+            }
+        }
+    }
+    Component.onCompleted: reveal()
+    readonly property bool spanish: (Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG")).startsWith("es")
+    function tr(es, en) {return spanish ? es : en}
+    function execute(cmd) {
+        if (busy) return
+        busy = true
+        failed = false
+        notice = ""
+        worker.command = ["/usr/bin/python3", data.script, cmd]
+        worker.running = true
+    }
+    function choose(i) {
+        if (busy) return
+        selected = i
+        archive = false
+        page = 0
+        if (state.mode !== profile.key) execute(profile.key)
+    }
+    function pick(row) {
+        if (row.live && !data.live) {
+            failed = true
+            notice = tr("Activa los fondos animados en Lucid.", "Enable live wallpapers in Lucid.")
+        } else {
+            execute(profile.key + ":" + row.name)
+        }
     }
     Process {
-        id: process
+        id: worker
         stdout: StdioCollector {
             onStreamFinished: if (text.trim()) {
-                root.info = JSON.parse(text)
-                root.result = root.info.active ? "Fondo aplicado" : "Escritorio restaurado"
+                root.state = JSON.parse(text)
+                root.reveal()
+                root.notice = root.state.active ? root.tr("Aplicado", "Applied") : root.tr("Escritorio restaurado", "Desktop restored")
             }
         }
         stderr: StdioCollector {
-            onStreamFinished: if (text.trim()) root.error = text.trim()
+            onStreamFinished: if (text.trim()) {
+                root.failed = true
+                root.notice = text.trim()
+            }
+        }
+        onExited: (code, status) => {
+            root.busy = false
+            if (code !== 0) {
+                root.failed = true
+                if (!root.notice) root.notice = root.tr("No se pudo aplicar.", "Could not apply the mode.")
+            }
         }
     }
     component Label: Text {
-        font.family: "Noto Sans"
-        font.pixelSize: 14
-        color: "#fff4f6"
-        elide: Text.ElideRight
+        color: "#f3f3f5"
+        font.family: "Adwaita Sans"
+        font.pixelSize: 15
+        verticalAlignment: Text.AlignVCenter
         textFormat: Text.PlainText
+        maximumLineCount: 1
+        elide: Text.ElideRight
     }
-    component Btn: Rectangle {
-        id: b
-        required property string caption
-        property bool primary: false
-        property bool selected: false
-        signal pressed()
-        height: primary ? 44 : 36
-        width: t.implicitWidth + (primary ? 40 : 28)
-        radius: 11
-        color: primary ? (hit.containsMouse ? "#ff9cb1":"#ff7792") : selected ? "#562437" : hit.containsMouse ? "#392032" : "#241725"
-        border.color: activeFocus ? "#fff6fe" : selected ? "#aa516d" : primary ? "transparent" : "#483143"
+    component Button: Rectangle {
+        id: btn
+        property string label
+        property bool active: false
+        signal tap()
+        height: 36
+        width: txt.implicitWidth + 30
+        radius: 9
         opacity: enabled ? 1 : 0.46
-        activeFocusOnTab: true
-        Label { id:t; text:b.caption; anchors.centerIn:parent; font.pixelSize:b.primary?14:13; font.weight:Font.DemiBold; color:b.primary?"#350c1b":b.selected?"#ffafbd":"#f5dfe7" }
-        MouseArea {id:hit;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:b.pressed()}
-        Keys.onSpacePressed: pressed()
-        Keys.onReturnPressed: pressed()
+        color: active ? root.accent : hit.containsMouse ? "#3a3d45" : "#2b2d34"
+        Label {
+            id: txt
+            anchors.centerIn: parent
+            text: btn.label
+            color: btn.active ? "#101417" : "#eaebee"
+            font.pixelSize: 14
+            font.weight: Font.Medium
+        }
+        MouseArea {
+            id: hit
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.tap()
+        }
+    }
+    component Crop: Item {
+        id: frame
+        property string url
+        property real focalPoint: 0.5
+        clip: true
+        Image {
+            source: frame.url
+            sourceSize.width: 780
+            width: implicitHeight ? Math.max(frame.width, frame.height * implicitWidth / implicitHeight) : frame.width
+            height: implicitWidth ? width * implicitHeight / implicitWidth : frame.height
+            x: Math.round(Math.min(0, Math.max(frame.width - width, frame.width / 2 - width * frame.focalPoint)))
+            y: Math.round((frame.height - height) / 2)
+            smooth: true
+        }
     }
     Window {
-        id: win
+        id: w
+        width: Math.min(1024, Screen.width * 0.94)
+        height: Math.min(634, Screen.height * 0.9)
+        minimumWidth: 590
+        minimumHeight: 378
         visible: true
-        title: "Kasane Teto · Galería"
-        width: Math.min(1090, Screen.width-54)
-        height: Math.min(795, Screen.height-66)
-        minimumWidth: 690
-        minimumHeight: 500
-        color: "#160f19"
-        onClosing: Qt.quit()
-        Shortcut {sequence:"Escape"; onActivated:Qt.quit()}
-        Shortcut {sequence:"Ctrl+Return"; onActivated:apply.pressed()}
-        Image {width:parent.width;height:132;source:"file://"+Quickshell.env("HOME")+"/Pictures/wallpapers/tuf-kasane-teto/10-Midnight.png";sourceSize.width:1152;fillMode:Image.PreserveAspectCrop;opacity:0.62}
-        Rectangle {
-            width:parent.width;height:132
-            gradient: Gradient {
-                GradientStop {position:0;color:"#54160f19"}
-                GradientStop {position:1;color:"#160f19"}
+        title: "Frost Modes"
+        color: "#18191e"
+        onClosing: e => { if (root.busy) e.accepted = false; else Qt.quit() }
+        Shortcut {sequence: "Escape"; enabled: !root.busy; onActivated: Qt.quit()}
+        Shortcut {sequence: "Left"; onActivated: root.choose((root.selected + 3) % 4)}
+        Shortcut {sequence: "Right"; onActivated: root.choose((root.selected + 1) % 4)}
+        Shortcut {sequence: "PgUp"; onActivated: root.flip(-1)}
+        Shortcut {sequence: "PgDown"; onActivated: root.flip(1)}
+        Shortcut {sequence: "Return"; onActivated: root.choose(root.selected)}
+        Shortcut {sequence: "0"; enabled: root.state.restore; onActivated: root.execute("off")}
+        Item {
+            id: canvas
+            anchors.centerIn: parent
+            width: 1024
+            height: 634
+            scale: Math.min(w.width / width, w.height / height)
+            Rectangle {anchors.fill: parent; color: "#18191e"}
+            Image {x: 30; y: 25; width: 42; height: 42; source: "modes.svg"}
+            Label {x: 86; y: 23; height: 44; text: "Frost Modes"; font.pixelSize: 28; font.weight: Font.Bold}
+            Button {
+                anchors.right: parent.right
+                anchors.rightMargin: 30
+                y: 28
+                label: root.tr("Restaurar escritorio", "Restore desktop")
+                enabled: root.state.restore && !root.busy
+                onTap: root.execute("off")
             }
-        }
-        Label {x:28;y:17;text:"Kasane Teto";font.pixelSize:27;font.weight:Font.Bold}
-        Label {x:30;y:57;text:root.catalog.filter(f => f.available !== false).length + " FONDOS   /   LUCID";font.pixelSize:11;color:"#ffabbf";font.letterSpacing:2;font.weight:Font.DemiBold}
-        Btn {anchors.right:parent.right;anchors.rightMargin:28;y:27;caption:"Restaurar escritorio";enabled:root.info.restore && !process.running;onPressed:root.run("off")}
-        Row {
-            x:28;y:94;spacing:9
-            Repeater {
-                model:["Todos","Nuevos","Ilustraciones","Animados"]
-                delegate: Btn {
-                    required property int index
-                    required property string modelData
-                    caption:modelData
-                    enabled:index !== 3 || root.catalog.some(f => f.time && f.available !== false)
-                    selected:root.filter===index
-                    onPressed:{
-                        root.filter=index
-                        grid.currentIndex=0
-                        grid.positionViewAtBeginning()
-                        grid.forceActiveFocus()
+            Row {
+                x: 30; y: 94; spacing: 16
+                Repeater {
+                    model: root.profiles
+                    Rectangle {
+                        id: card
+                        required property int index
+                        required property var modelData
+                        readonly property bool active: root.state.mode === modelData.key
+                        width: 229; height: 297; radius: 14
+                        border.width: 2
+                        border.color: active ? modelData.color : hover.containsMouse ? "#646872" : "#33353c"
+                        color: hover.containsMouse ? "#303139" : "#23252b"
+                        Crop {
+                            x: 6; y: 7; width: 217; height: 212
+                            url: card.modelData.cover
+                            focalPoint: [0.705, 0.325, 0.33, 0.265][card.index]
+                        }
+                        Rectangle {
+                            x: 16; y: 17; width: 27; height: 27; radius: 7
+                            color: "#ce161820"
+                            Label {anchors.centerIn: parent; text: card.index + 1; font.weight: Font.Medium; font.pixelSize: 13}
+                        }
+                        Rectangle {
+                            x: 179; y: 17; width: 32; height: 32; radius: 16
+                            color: card.modelData.color
+                            visible: card.active
+                            Label {anchors.centerIn: parent; text: "✓"; font.pixelSize: 19; font.weight: Font.Bold; color: "#15161a"}
+                        }
+                        Label {x: 16; y: 231; text: card.modelData.name; font.pixelSize: 19; font.weight: Font.DemiBold}
+                        Rectangle {x: 17; y: 268; width: 10; height: 10; radius: 5; color: card.modelData.color}
+                        Label {x: 35; y: 262; height: 22; text: card.modelData.tone; font.pixelSize: 14; color: "#bbbdc6"}
+                        MouseArea {
+                            id: hover
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+                            onClicked: root.choose(card.index)
+                        }
+                        Shortcut {sequence: String(card.index + 1); onActivated: root.choose(card.index)}
                     }
                 }
             }
-        }
-        GridView {
-            id:grid
-            x:24; y:147
-            width:parent.width-48
-            height:parent.height-y-83
-            clip:true; focus:true
-            boundsBehavior:Flickable.StopAtBounds
-            model:root.entries
-            cellWidth:Math.floor(width / (width>=910?4:3))
-            cellHeight:Math.round((cellWidth-18)*0.60)+61
-            readonly property int choice: currentIndex >= 0 && currentIndex < root.entries.length ? root.entries[currentIndex] : -1
-            onCurrentIndexChanged: {root.result=""; root.error=""}
-            Component.onCompleted: {
-                currentIndex=Math.max(0,root.entries.indexOf(root.info.current))
-                positionViewAtIndex(currentIndex, GridView.Contain)
+            Label {
+                x: 30; y: 410; height: 36
+                font.pixelSize: 19; font.weight: Font.DemiBold
+                text: root.profile.name
             }
-            Keys.onReturnPressed: apply.pressed()
-            Keys.onEnterPressed: apply.pressed()
-            delegate: Item {
-                id: card
-                required property int index
-                required property int modelData
-                readonly property var dataItem: root.catalog[modelData]
-                readonly property bool chosen: GridView.isCurrentItem
-                width:grid.cellWidth
-                height:grid.cellHeight
-                Rectangle {
-                    id:frame
-                    anchors.horizontalCenter:parent.horizontalCenter
-                    width:parent.width-12;height:parent.height-57
-                    radius:15
-                    color:"#281927"
-                    border.width:2
-                    border.color:card.chosen ? "#ff809b" : hover.containsMouse ? "#95506c" : "#372336"
-                    Rectangle { clip:true;
-                        anchors.fill:parent;anchors.margins:4;radius:11;color:"#291827"
-                        Image {
-                            anchors.fill:parent
-                            source:card.modelData<8 ? "mini/"+(card.modelData+1)+".jpg" : "file://"+Quickshell.env("HOME")+"/Pictures/wallpapers/tuf-kasane-teto/"+card.dataItem.file
-                            fillMode:Image.PreserveAspectCrop
-                            asynchronous:true
-                            sourceSize.width:510
-                            smooth:true
+            Label {
+                x: 213; y: 410; height: 36; color: "#b3b6c1"
+                text: root.archive ? root.tr("Archivos locales", "Local files") :
+                    root.items.filter(i=>i.web).length + " " + root.tr("de internet", "web") + "   ·   " + root.items.filter(i=>!i.web).length + " " + root.tr("generados", "generated")
+            }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 30; y: 410; spacing: 10
+                Button {visible: root.pages > 1; label: "‹"; onTap: root.flip(-1)}
+                Label {visible: root.pages > 1; height: 36; text: (root.page+1) + " / " + root.pages}
+                Button {visible: root.pages > 1; label: "›"; onTap: root.flip(1)}
+                Button {
+                    visible: root.profile.items.some(i=>i.archive)
+                    label: root.archive ? root.tr("Colección", "Collection") : root.tr("Mis fondos", "My wallpapers")
+                    onTap: {root.archive = !root.archive; root.page = 0}
+                }
+                Button {
+                    label: root.tr("Abrir carpeta", "Open folder")
+                    onTap: Qt.openUrlExternally(root.profile.folder)
+                }
+            }
+            ListView {
+                id: strip
+                x: 30; y: 459; width: 964; height: 111
+                orientation: ListView.Horizontal
+                model: root.items.slice(root.page*5, root.page*5+5)
+                spacing: 11; clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Timer {id: pauseWheel; interval: 240}
+                WheelHandler {
+                    onWheel: e => {
+                        if (!pauseWheel.running && root.pages > 1) {
+                            root.flip((e.angleDelta.y || e.angleDelta.x) < 0 ? 1 : -1)
+                            pauseWheel.start()
+                        }
+                        e.accepted = true
+                    }
+                }
+                delegate: Rectangle {
+                    id: tile
+                    required property var modelData
+                    width: 184; height: 111; radius: 8
+                    property bool chosen: root.state.mode===root.profile.key && root.state.current===modelData.n
+                    border.width: 2
+                    border.color: chosen ? root.accent : point.containsMouse ? "#c3c5d0" : "#363841"
+                    color: "#202127"
+                    Crop {x: 4; y: 4; width: 176; height: 103; url: tile.modelData.url}
+                    Rectangle {
+                        x: 4; y: 47; width: 176; height: 60
+                        gradient: Gradient {
+                            GradientStop {position: 0; color: "#0011151a"}
+                            GradientStop {position: 1; color: "#eb101116"}
                         }
                     }
-                    Rectangle {
-                        visible:!!card.dataItem.time
-                        anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:12
-                        width:58;height:23;radius:8;color:"#d0160e1a"
-                        Label { anchors.centerIn:parent;text:"▶  "+(card.dataItem.time||"");font.pixelSize:11;font.weight:Font.DemiBold }
+                    Label {
+                        x: 12; y: 78; width: 160; height: 25; font.weight: Font.Medium; font.pixelSize: 13
+                        text: (tile.modelData.live ? "▶  " : "") + tile.modelData.title
                     }
-                    Rectangle {
-                        visible:root.info.current===card.modelData
-                        x:12;y:12;radius:8;width:57;height:23;color:"#ffa4b9"
-                        Label {anchors.centerIn:parent;text:"Activo";color:"#310a18";font.pixelSize:11;font.weight:Font.Bold}
+                    MouseArea {
+                        id: point; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.LeftButton) root.pick(tile.modelData)
+                            else if (tile.modelData.source) Qt.openUrlExternally(tile.modelData.source)
+                        }
+                        onContainsMouseChanged: {
+                            if (!root.busy && !root.failed && tile.modelData.web)
+                                root.notice = containsMouse ? tile.modelData.credit + "   ·   " +
+                                    root.tr("Clic derecho para ver la fuente", "Right-click for source") : ""
+                        }
                     }
-                }
-                Label {x:11;y:frame.height+5;width:parent.width-20;text:card.dataItem.title;font.pixelSize:14;font.weight:Font.DemiBold;color:card.chosen?"#ff8ca5":"#fff1f5"}
-                Label {x:11;y:frame.height+25;width:parent.width-20;text:card.dataItem.by;font.pixelSize:11;color:"#c7a8ba"}
-                MouseArea {
-                    id:hover;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
-                    onClicked:{grid.currentIndex=card.index;grid.forceActiveFocus()}
-                    onDoubleClicked:root.run(String(card.modelData+1))
                 }
             }
-        }
-        Rectangle {
-            anchors.right:parent.right;anchors.rightMargin:10
-            y:grid.y+grid.visibleArea.yPosition*grid.height
-            width:4;height:grid.visibleArea.heightRatio*grid.height
-            visible:grid.contentHeight>grid.height;radius:2;color:"#865469"
-        }
-        Rectangle {
-            anchors.bottom:parent.bottom
-            width:parent.width;height:82;color:"#251626"
-            Rectangle {width:parent.width;height:1;color:"#553247"}
-            Label {x:30;y:16;width:apply.x-46;text:grid.choice>=0 ? root.catalog[grid.choice].title : "";font.pixelSize:16;font.weight:Font.DemiBold}
-            Label {x:30;y:43;width:apply.x-46;text:process.running?"Aplicando…":root.error||root.result||"Usa las flechas para elegir y Enter para aplicar.";font.pixelSize:12;color:root.error?"#ff9c9e":"#dec0d0";wrapMode:Text.Wrap;maximumLineCount:2}
-            Btn {
-                id:apply
-                anchors.right:parent.right;anchors.rightMargin:28;anchors.verticalCenter:parent.verticalCenter
-                caption:root.info.active?"Aplicar fondo":"Activar modo Teto"
-                primary:true
-                enabled:!process.running && grid.choice>=0
-                onPressed:if(enabled) root.run(String(grid.choice+1))
+            Label {
+                x: 30; y: 584; width: 958; height: 30; font.pixelSize: 14
+                color: root.failed ? "#ffb09e" : root.notice ? root.accent : "#a6a9b3"
+                text: root.busy ? root.tr("Aplicando…", "Applying…") : root.notice ||
+                      root.tr("1–4   Cambiar modo      ·      0   Restaurar escritorio      ·      Esc   Cerrar",
+                              "1–4   Switch mode      ·      0   Restore desktop      ·      Esc   Close")
             }
         }
     }
