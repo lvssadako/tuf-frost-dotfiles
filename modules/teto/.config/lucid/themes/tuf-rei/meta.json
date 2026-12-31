@@ -1,0 +1,10 @@
+{
+  "id": "tuf-rei",
+  "name": "Rei Ayanami",
+  "desc": "Periwinkle · Snowfall",
+  "swatchBg": "#151925",
+  "swatchAccent": "#a8bcff",
+  "source": "TUF Frost",
+  "detected": "Lucid",
+  "user": true
+}
