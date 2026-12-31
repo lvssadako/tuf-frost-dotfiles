@@ -1,0 +1,10 @@
+{
+  "id": "tuf-miku",
+  "name": "Hatsune Miku",
+  "desc": "Sea glass · Enoshima",
+  "swatchBg": "#101a1c",
+  "swatchAccent": "#77d9cc",
+  "source": "TUF Frost",
+  "detected": "Lucid",
+  "user": true
+}
