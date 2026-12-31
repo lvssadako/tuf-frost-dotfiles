@@ -1,23 +1,38 @@
 [Desktop Entry]
 Type=Application
-Name=Kasane Teto
-GenericName=Temas de escritorio
-Comment=Fondos y colores para TUF Frost
+Name=Frost Modes
+GenericName=Lucid desktop themes
+Comment=Switch between Kasane Teto, Hatsune Miku, Asuka Langley and Rei Ayanami
+Comment[es]=Cambia entre Kasane Teto, Hatsune Miku, Asuka Langley y Rei Ayanami
 Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py"
-Icon=@@HOME@@/.local/share/tuf-kasane-teto/teto.svg
-Keywords=Teto;Frost;Lucid;Wallpaper;
+Icon=@@HOME@@/.local/share/tuf-kasane-teto/modes.svg
+Keywords=Teto;Miku;Asuka;Rei;Frost;Lucid;Wallpaper;Temas;Fondos;
 Categories=Settings;DesktopSettings;
 Terminal=false
-Actions=Toggle;Next;Restore;
+Actions=Teto;Miku;Asuka;Rei;Next;Restore;
 
-[Desktop Action Toggle]
-Name=Alternar modo Teto
-Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" toggle
+[Desktop Action Teto]
+Name=Kasane Teto
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" teto
+
+[Desktop Action Miku]
+Name=Hatsune Miku
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" miku
+
+[Desktop Action Asuka]
+Name=Asuka Langley
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" asuka
+
+[Desktop Action Rei]
+Name=Rei Ayanami
+Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" rei
 
 [Desktop Action Next]
-Name=Siguiente fondo de Teto
+Name=Next wallpaper
+Name[es]=Siguiente fondo
 Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" next
 
 [Desktop Action Restore]
-Name=Restaurar escritorio
+Name=Restore desktop
+Name[es]=Restaurar escritorio
 Exec=/usr/bin/python3 "@@HOME@@/.local/share/tuf-kasane-teto/teto.py" off
