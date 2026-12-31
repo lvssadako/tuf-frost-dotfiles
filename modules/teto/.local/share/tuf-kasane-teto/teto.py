@@ -1,127 +1,308 @@
 #!/usr/bin/env python3
-"""Selector de Teto para Lucid. Solo actúa sobre la sesión del usuario."""
+"""Frost Modes. Keep the original Teto command, catalogue and restore point."""
+import fcntl
+import json
+import os
 from pathlib import Path
-import sys, json, os, subprocess, tempfile, fcntl, shutil
+import shutil
+import subprocess
+import sys
+import tempfile
 
-H=Path.home()
-APP=Path(__file__).resolve().parent
-ID='tuf-kasane-teto'
-W=H/'Pictures/wallpapers'/ID
-STATE=H/'.local/state'/ID
-C=H/'.cache'
-BACK=STATE/'anterior.json'
-LAST=STATE/'ultimo'
-PREF=H/'.config/quickshell/lucidprefs/prefs.json'
-THEME=H/'.config/lucid/themes'/ID
-KEYS=['current_theme','current_mode','quickshell/matugen.json','current_live_wallpaper','current_wallpaper']
-CAT=json.loads((APP/'fondos.json').read_text())
+from gallery import WEB, locate, sync
 
-def write(p, text):
-    p.parent.mkdir(parents=True,exist_ok=True)
-    with tempfile.NamedTemporaryFile('w',dir=p.parent,delete=False) as f:
-        f.write(text)
-    os.replace(f.name,p)
+HOME = Path.home()
+APP = Path(__file__).resolve().parent
+STATE = HOME / '.local/state/tuf-kasane-teto'
+BACK = STATE / 'anterior.json'
+NAGI = HOME / '.local/state/tuf-frost/nagi-1/session.json'
+RETURN = STATE / 'nagi-return.json'
+CACHE = HOME / '.cache'
+PREF = HOME / '.config/quickshell/lucidprefs/prefs.json'
+KEYS = ('current_mode', 'quickshell/matugen.json', 'current_wallpaper',
+        'current_live_wallpaper', 'current_theme')
+MODES = {
+    'teto': ('tuf-kasane-teto', 'Kasane Teto', 'Carmine', '14-Sapporo.png'),
+    'miku': ('tuf-miku', 'Hatsune Miku', 'Sea glass', 'miku.webp'),
+    'asuka': ('tuf-asuka', 'Asuka Langley', 'Amber', 'asuka.webp'),
+    'rei': ('tuf-rei', 'Rei Ayanami', 'Periwinkle', 'rei.webp'),
+}
 
-def read(p):
-    return p.read_text() if p.is_file() else ''
+
+ORIGINALS = {
+    'teto': ('14-Sapporo.png', '11-Enoshima.png', '13-Kioto.png'),
+    'miku': ('miku.webp', 'miku-2.webp', 'miku-3.webp'),
+    'asuka': ('asuka.webp', 'asuka-2.webp', 'asuka-3.webp'),
+    'rei': ('rei.webp', 'rei-2.webp', 'rei-3.webp'),
+}
+TITLES = {
+    'miku': ('Coastline', 'Record store', 'Hydrangeas'),
+    'asuka': ('Sunset', 'Last train', 'Autumn reading'),
+    'rei': ('Snowfall', 'Aquarium', 'White cosmos'),
+}
+
+
+def read(path):
+    return path.read_text() if path.is_file() else None
+
+
+def write(path, value):
+    if read(path) == value:
+        return
+    if value is None:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+        f.write(value)
+    try:
+        os.replace(f.name, path)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
+
+
+def folder(key):
+    return HOME / 'Pictures/wallpapers' / MODES[key][0]
+
+
+def palette(key):
+    return HOME / '.config/lucid/themes' / MODES[key][0] / 'quickshell.json'
+
+
+def last_file(key):
+    return STATE / ('ultimo' if key == 'teto' else 'last-' + key)
+
+
+def catalog(key):
+    directory = folder(key)
+    rows = []
+    names = set()
+    if key == 'teto':
+        for index, item in enumerate(json.loads((APP / 'fondos.json').read_text())):
+            name = item['file']
+            names.add(name)
+            path = directory / name
+            live = path.suffix.lower() == '.mp4'
+            still = APP / 'frames' / f'{index+1}.jpg' if live else path
+            if path.is_file() and still.is_file():
+                rows.append(dict(n=index, name=name, title=item['title'],
+                                 live=live, still=str(still)))
+    first = MODES[key][3]
+    files = sorted(directory.glob('*'), key=lambda p: (p.name != first, p.name.lower()))
+    for path in files:
+        if (path.name.startswith('.') or path.name in names or not path.is_file()
+                or path.suffix.lower() not in {'.jpg', '.jpeg', '.webp', '.png'}
+                or any(c in path.name for c in '\n\r')):
+            continue
+        rows.append(dict(n=(16 + len([r for r in rows if r['n'] >= 16])
+                            if key == 'teto' else len(rows)), name=path.name,
+                         title=path.stem.replace('-', ' '), live=False, still=str(path)))
+    for row in rows:
+        row.update(archive=row['name'] not in ORIGINALS[key], web=False)
+        if not row['archive'] and key in TITLES:
+            row['title'] = TITLES[key][ORIGINALS[key].index(row['name'])]
+    for entry in WEB[key]:
+        path = locate(directory, entry)
+        if not path:
+            continue
+        row = next((r for r in rows if r['still'] == str(path)), None)
+        if not row:
+            row = dict(n=2000000 + entry['id'], name='web-' + str(entry['id']),
+                       title=entry['title'], live=False, still=str(path))
+            rows.append(row)
+        row.update(archive=False, web=True, source=entry['source'], credit=entry['credit'])
+    return rows
+
+
+def wallpaper(key, row):
+    return str(folder(key) / row['name']) if row['live'] else row['still']
+
 
 def snapshot():
-    return {k:(read(C/k) if (C/k).exists() else None) for k in KEYS}
+    return {k: read(CACHE / k) for k in KEYS}
 
-def set_cache(data):
-    for k in KEYS:
-        if data[k] is None:
-            (C/k).unlink(missing_ok=True)
-        elif read(C/k)!=data[k] or not (C/k).exists():
-            write(C/k,data[k])
-
-def preferred():
-    live=read(C/'current_live_wallpaper').split('\n')[0].strip()
-    target=live or read(C/'current_wallpaper').strip()
-    return next((i for i,d in enumerate(CAT) if str(W/d['file'])==target),-1)
-
-def status():
-    active=read(C/'current_theme').strip()==ID
-    n=preferred() if active else -1
-    last=read(LAST).strip()
-    return dict(current=n,active=active,restore=BACK.exists(),last=int(last) if last.isdecimal() and 0 <= int(last) < len(CAT) else 0)
 
 def validate(data):
-    wall=Path((data['current_wallpaper'] or '').strip())
-    live=(data['current_live_wallpaper'] or '').split('\n')[0].strip()
-    if not wall.is_file() or (live and not Path(live).is_file()):
-        raise RuntimeError('No se encontró el fondo anterior. Revisa los archivos de Lucid.')
+    for k in KEYS:
+        if k not in data or not isinstance(data[k], (str, type(None))):
+            raise ValueError('Incomplete desktop backup.')
+    wall = Path((data['current_wallpaper'] or '').strip())
+    video = (data['current_live_wallpaper'] or '').split('\n')[0].strip()
+    if not wall.is_file() or (video and not Path(video).is_file()):
+        raise ValueError('Wallpaper missing. Choose a wallpaper in Lucid first.')
+    if not isinstance(json.loads(data['quickshell/matugen.json'] or 'null'), dict):
+        raise ValueError('Wait for Lucid to load its palette.')
     return wall
+
+
+def current(data):
+    theme = (data['current_theme'] or '').strip()
+    return next((k for k, v in MODES.items() if v[0] == theme), '')
+
+
+def visible_path(data):
+    video = (data['current_live_wallpaper'] or '').split('\n')[0].strip()
+    return video or (data['current_wallpaper'] or '').strip()
+
+
+def initial(key, rows, data, live):
+    last = read(last_file(key)) or ''
+    if key == current(data):
+        for r in rows:
+            if wallpaper(key, r) == visible_path(data):
+                return r
+    allowed = [r for r in rows if live or not r['live']]
+    return next((r for r in allowed if (str(r['n']) if key == 'teto' else r['name']) == last),
+                next((r for r in allowed if r['name'] == MODES[key][3]), allowed[0] if allowed else None))
+
+
+def live_enabled():
+    return json.loads(read(PREF) or '{}').get('liveWallpapers', True)
+
+
+def status():
+    data = snapshot()
+    key = current(data)
+    number = next((r['n'] for r in catalog(key)
+                   if wallpaper(key, r) == visible_path(data)), -1) if key else -1
+    last = read(last_file('teto')) or '0'
+    return dict(mode=key, active=bool(key), current=number,
+                last=int(last) if last.isdecimal() else 0,
+                restore=bool(key) and (BACK.is_file() or (RETURN.is_file() and NAGI.is_file())))
+
 
 def show(wall):
     if not shutil.which('awww'):
-        raise RuntimeError('No se encontró awww.')
-    for cmd in (['awww','query'],['awww','img',str(wall),'--resize','crop','--transition-type','fade','--transition-duration','1','--transition-fps','60']):
-        r=subprocess.run(cmd,capture_output=True,text=True,timeout=20)
-        if r.returncode: raise RuntimeError('awww no respondió. Abre el selector desde tu sesión de Hyprland. '+r.stderr.strip()[:120])
+        raise RuntimeError('awww is required.')
+    for cmd in (['awww', 'query'], ['awww', 'img', str(wall), '--resize', 'crop',
+                 '--transition-type', 'fade', '--transition-duration', '0.55',
+                 '--transition-fps', '60']):
+        p = subprocess.run(cmd, capture_output=True, timeout=20)
+        if p.returncode:
+            raise RuntimeError('awww could not set the wallpaper. Check your Hyprland session.')
 
-def available(i):
-    item=CAT[i]
-    return (W/item['file']).is_file() and ('time' not in item or (APP/'frames'/f'{i+1}.jpg').is_file())
 
-def change(action):
-    prev=snapshot()
-    current=status()
-    if action=='toggle':
-        action='off' if current['restore'] and current['active'] else str(current['last']+1 if available(current['last']) else 1)
-    if action=='next':
-        options=[(current['current']+j)%len(CAT) for j in range(1,len(CAT)+1)]
-        action=str(next((i+1 for i in options if available(i)),1))
-    if action=='off':
-        if not BACK.exists(): return
-        new=json.loads(BACK.read_text())
+def transition(old, new, state_changes):
+    wall = validate(new)
+    updates = {CACHE / k: new[k] for k in KEYS}
+    updates.update(state_changes)
+    before = {p: read(p) for p in updates}
+    changed = []
+    try:
+        show(wall)
+        for p, value in updates.items():
+            if value != before[p]:
+                write(p, value)
+                changed.append(p)
+    except BaseException:
+        for p in reversed(changed):
+            write(p, before[p])
+        prior = Path((old['current_wallpaper'] or '').strip())
+        if prior.is_file() and prior != wall:
+            try:
+                show(prior)
+            except Exception:
+                pass
+        raise
+
+
+def change(cmd):
+    old = snapshot()
+    active = current(old)
+    # A visit from Nagi can sit on top of an older Teto -> Global backup.
+    nested = NAGI.exists() and RETURN.exists()
+    if cmd == 'toggle':
+        cmd = 'off' if active else 'teto'
+    if cmd == 'off':
+        backup = RETURN if nested else BACK
+        if not active:
+            return
+        if not backup.is_file():
+            raise RuntimeError('No prior desktop saved. Select the global theme in Lucid.')
+        transition(old, json.loads(backup.read_text()), {backup: None})
+        return
+    live = live_enabled()
+    if cmd == 'next':
+        key = active or 'teto'
+        options = [r for r in catalog(key) if live or not r['live']]
+        if not options:
+            raise RuntimeError('No wallpaper available for this mode.')
+        i = next((i for i, r in enumerate(options) if active and
+                  wallpaper(key, r) == visible_path(old)), -1)
+        row = options[(i + 1) % len(options)]
     else:
-        if action not in [str(i+1) for i in range(len(CAT))]:
-            raise RuntimeError('Elige un número de 1 a 16, next, toggle u off.')
-        n=int(action)-1
-        path=W/CAT[n]['file']
-        if not path.is_file(): raise RuntimeError('Falta el archivo '+path.name)
-        live=path.suffix=='.mp4'
-        if live and not json.loads(read(PREF) or '{}').get('liveWallpapers',True):
-            raise RuntimeError('Activa los fondos animados en Ajustes de Lucid → Tema.')
-        pic=APP/'frames'/f'{n+1}.jpg' if live else path
-        new=dict(zip(KEYS,[ID,'dark',(THEME/'quickshell.json').read_text(),
-                           (str(path) if live else '')+'\n'+str(pic)+'\n',str(pic)]))
-        if not current['restore'] and not current['active']:
-            validate(prev)
-            if not prev['quickshell/matugen.json']: raise RuntimeError('Lucid aún no ha cargado su paleta.')
-    target=validate(new)
-    need_backup=action!='off' and not current['restore'] and not current['active']
-    if need_backup: write(BACK,json.dumps(prev))
-    try:
-        show(target)
-    except Exception:
-        if need_backup: BACK.unlink(missing_ok=True)
-        raise
-    try:
-        set_cache(new)
-        if action!='off': write(LAST,str(n))
-        else: BACK.unlink()
-    except Exception:
-        set_cache(prev)
-        show(validate(prev))
-        if need_backup: BACK.unlink(missing_ok=True)
-        raise
+        key, sep, name = cmd.partition(':')
+        if cmd.isdecimal():
+            key = 'teto'
+            row = next((r for r in catalog(key) if r['n'] == int(cmd) - 1), None)
+        elif key in MODES:
+            options = catalog(key)
+            row = (next((r for r in options if r['name'] == name), None) if sep
+                   else initial(key, options, old, live))
+        else:
+            raise ValueError('Use teto, miku, asuka, rei, next, off or status.')
+        if not row:
+            raise RuntimeError('Wallpaper unavailable. Check the mode folder.')
+    if row['live'] and not live:
+        raise RuntimeError('Enable live wallpapers in Lucid first.')
+    video = str(folder(key) / row['name']) if row['live'] else ''
+    new = dict(current_theme=MODES[key][0], current_mode='dark',
+               current_wallpaper=row['still'],
+               current_live_wallpaper=video+'\n'+row['still']+'\n')
+    new['quickshell/matugen.json'] = palette(key).read_text()
+    changes = {last_file(key): str(row['n']) if key == 'teto' else row['name']}
+    if not active:
+        validate(old)
+        if (old['current_theme'] or '').strip() == 'tuf-nagi' and NAGI.exists():
+            changes[RETURN] = json.dumps(old)
+        else:
+            changes[BACK] = json.dumps(old)
+            changes[RETURN] = None
+    transition(old, new, changes)
+
+
+def gui_data():
+    live = live_enabled()
+    profiles = []
+    for key, (_, title, tone, cover) in MODES.items():
+        rows = catalog(key)
+        folder(key).mkdir(exist_ok=True, parents=True)
+        originals = [r for name in ORIGINALS[key] for r in rows if r['name'] == name]
+        main = [r for r in rows if r['web']]
+        for i, row in enumerate(originals):
+            main.insert(i * 5, row)
+        rows = main + [r for r in rows if r['archive']]
+        for row in rows:
+            row['url'] = Path(row['still']).as_uri()
+        image = folder(key) / cover
+        colors = json.loads(palette(key).read_text())
+        profiles.append(dict(key=key, name=title, tone=tone, items=rows,
+                             color=colors['primary'], folder=folder(key).as_uri(),
+                             cover=image.as_uri() if image.exists() else rows[0]['url'] if rows else ''))
+    return dict(profiles=profiles, state=status(), live=live, script=str(APP / 'teto.py'))
+
 
 def run():
-    cmd=sys.argv[1] if len(sys.argv)>1 else 'gui'
-    if cmd=='gui':
-        env=dict(os.environ,TETO_INITIAL=json.dumps(status()),TETO_APP=str(APP),TETO_CATALOG=json.dumps([dict(row,available=available(i)) for i,row in enumerate(CAT)]))
-        os.execvpe('qs',['qs','-p',str(APP/'Selector.qml')],env)
-    if cmd!='status':
-        STATE.mkdir(parents=True,exist_ok=True)
-        with (STATE/'lock').open('a') as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX)
+    cmd = sys.argv[1] if len(sys.argv)>1 else 'gui'
+    if cmd == 'sync':
+        sys.exit(sync(folder))
+    if cmd == 'gui':
+        # Use a private file instead of passing a large gallery in the environment.
+        with tempfile.TemporaryDirectory(prefix='frost-modes-') as tmp:
+            path = Path(tmp) / 'catalog.json'
+            path.write_text(json.dumps(gui_data(), ensure_ascii=False))
+            sys.exit(subprocess.call(['qs', '-p', str(APP / 'Selector.qml')],
+                                     env=dict(os.environ, FROST_MODES=str(path))))
+    STATE.mkdir(parents=True, exist_ok=True)
+    with (STATE / 'lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if cmd != 'status':
             change(cmd)
-    print(json.dumps(status()))
+        print(json.dumps(status()))
 
-if __name__=='__main__':
-    try: run()
+
+if __name__ == '__main__':
+    try:
+        run()
     except Exception as ex:
-        print(str(ex),file=sys.stderr)
-        sys.exit(1)
+        sys.exit(str(ex))
