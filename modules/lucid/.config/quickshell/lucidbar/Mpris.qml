@@ -114,9 +114,9 @@ BarPill {
     }
     readonly property string displayTitle: (root.player && root.artist && Prefs.mediaArtist) ? root.artist + "  -  " + root.title : root.title
     // the looks picked on the module's card
-    readonly property bool globalLayout: !Theme.tetoMode && root.player !== null
-    lookPref: Theme.tetoMode || Prefs.mediaStyle === "disc" ? "cover" : Prefs.mediaStyle
-    tetoHero: Theme.tetoMode && root.page === "player" && root.player !== null
+    readonly property bool globalLayout: !Theme.characterMode && root.player !== null
+    lookPref: Theme.characterMode || Prefs.mediaStyle === "disc" ? "cover" : Prefs.mediaStyle
+    tetoHero: Theme.characterMode && root.page === "player" && root.player !== null
     readonly property bool coverFace: root.look === "cover"
     readonly property bool compactFace: root.look === "compact"
     // the pill fills as the song goes, behind the turning cover and the track
@@ -124,13 +124,13 @@ BarPill {
     // previous, play and next, then the track
     readonly property bool controlsFace: root.look === "controls"
     readonly property bool discFace: !root.coverFace && !root.compactFace && !root.controlsFace
-    readonly property bool coverPanel: !root.globalLayout && (Theme.tetoMode || Prefs.mediaPanelStyle === "cover")
+    readonly property bool coverPanel: !root.globalLayout && (Theme.characterMode || Prefs.mediaPanelStyle === "cover")
     // the cover as a record that turns while it plays, as the media widget's disc
-    readonly property bool vinylPanel: !root.globalLayout && (!Theme.tetoMode && Prefs.mediaPanelStyle === "vinyl")
+    readonly property bool vinylPanel: !root.globalLayout && (!Theme.characterMode && Prefs.mediaPanelStyle === "vinyl")
     // side by side, over the cover blurred across the whole panel
-    readonly property bool backdropPanel: !root.globalLayout && (!Theme.tetoMode && Prefs.mediaPanelStyle === "backdrop")
+    readonly property bool backdropPanel: !root.globalLayout && (!Theme.characterMode && Prefs.mediaPanelStyle === "backdrop")
     // side by side without the cover, narrower
-    readonly property bool miniPanel: !root.globalLayout && (!Theme.tetoMode && Prefs.mediaPanelStyle === "mini")
+    readonly property bool miniPanel: !root.globalLayout && (!Theme.characterMode && Prefs.mediaPanelStyle === "mini")
     readonly property real posSec: root.player ? root.player.position : 0
     readonly property real lenSec: root.player ? root.player.length : 0
     readonly property bool hasDuration: root.lenSec > 0
@@ -1241,15 +1241,15 @@ BarPill {
                 id: heroCover
 
                 width: root.contentWidth
-                height: Math.round(root.contentWidth * (Theme.tetoMode ? 0.62 : 0.56))
+                height: Math.round(root.contentWidth * (Theme.characterMode ? 0.62 : 0.56))
                 visible: root.heroLayout && root.coverPanel
 
                 // the cover with its hover hint; a click raises the player, or plays and pauses
                 Item {
-                    width: Theme.tetoMode ? Math.min(parent.width * 0.39, parent.height * 0.68) : parent.width
-                    height: Theme.tetoMode ? width : parent.height
-                    x: Theme.tetoMode ? parent.width * 0.045 : 0
-                    y: Theme.tetoMode ? (parent.height - height) * 0.63 : 0
+                    width: Theme.characterMode ? Math.min(parent.width * 0.39, parent.height * 0.68) : parent.width
+                    height: Theme.characterMode ? width : parent.height
+                    x: Theme.characterMode ? parent.width * 0.045 : 0
+                    y: Theme.characterMode ? (parent.height - height) * 0.63 : 0
 
                     RoundedArt {
                         anchors.fill: parent
@@ -1261,7 +1261,7 @@ BarPill {
 
                     Image {
                         anchors.fill: parent
-                        visible: Theme.tetoMode && GraphicsInfo.api === GraphicsInfo.Software
+                        visible: Theme.characterMode && GraphicsInfo.api === GraphicsInfo.Software
                         source: visible ? root.artSource : ""
                         sourceSize.width: 384
                         asynchronous: true
@@ -1331,8 +1331,8 @@ BarPill {
 
                     readonly property bool many: root.mprisPlayers.length > 1
 
-                    x: Theme.tetoMode ? 0 : Theme.dp(10)
-                    y: Theme.tetoMode ? 0 : Theme.dp(10)
+                    x: Theme.characterMode ? 0 : Theme.dp(10)
+                    y: Theme.characterMode ? 0 : Theme.dp(10)
                     width: chipRow.implicitWidth + Theme.dp(20)
                     height: Theme.dp(26)
                     radius: height / 2
@@ -2282,7 +2282,7 @@ BarPill {
                             function roundedBar(ctx, x, y, w, h, color) {
                                 ctx.fillStyle = color;
                                 ctx.beginPath();
-                                const r = Theme.tetoMode || root.globalLayout ? Math.min(w, h) / 2 : w / 2; ctx.roundedRect(x, y, w, h, r, r);
+                                const r = Theme.characterMode || root.globalLayout ? Math.min(w, h) / 2 : w / 2; ctx.roundedRect(x, y, w, h, r, r);
                                 ctx.fill();
                             }
 
@@ -2310,12 +2310,12 @@ BarPill {
                                     ctx.fill()
                                     return
                                 }
-                                if (Theme.tetoMode) {
+                                if (Theme.characterMode) {
                                     const thick = Theme.dp(3)
                                     ctx.globalAlpha = 1
-                                    roundedBar(ctx, inset, midY-thick/2, usableWidth, thick, "#66405a")
+                                    roundedBar(ctx, inset, midY-thick/2, usableWidth, thick, (Theme.frost ? Theme.frost.rim : "#66405a"))
                                     if (handleX > inset) roundedBar(ctx, inset, midY-thick/2, handleX-inset, thick, Theme.accent)
-                                    ctx.fillStyle = "#fff3f7"
+                                    ctx.fillStyle = (Theme.frost ? Theme.text : "#fff3f7")
                                     ctx.beginPath()
                                     ctx.arc(handleX, midY, Theme.dp(trackHitArea.hovering ? 5 : 4), 0, Math.PI*2)
                                     ctx.fill()

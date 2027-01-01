@@ -91,7 +91,7 @@ Item {
         for (let i = 0; i < root.slotCount; i++) {
             const ws = root.wsById[i + 1];
             const mon = ws ? ws.monitor : null;
-            let key = mon ? Monitors.keyFor(mon.name, mon.description) : "";
+            let key = mon ? Monitors.keyForName(mon.name) : "";
             if (!mon && Monitors.workspacesSplit) {
                 const planned = Monitors.workspacePlan.assign[String(i + 1)] || "";
                 key = Monitors.workspaceKeys.indexOf(planned) !== -1 ? planned : "";
@@ -279,7 +279,7 @@ Item {
         }
         const keys = Monitors.workspaceKeys;
         const fm = Hyprland.focusedMonitor;
-        const fk = fm ? Monitors.keyFor(fm.name, fm.description) : "";
+        const fk = fm ? Monitors.keyForName(fm.name) : "";
         const here = keys.indexOf(fk) !== -1 ? fk : keys[0];
         const out = [];
         for (const k of keys) {

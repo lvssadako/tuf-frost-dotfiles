@@ -942,7 +942,7 @@ Item {
             // Under the content, in the panel's upright coordinate space.
             Loader {
                 z: -10
-                active: Theme.tetoMode && pill.expanded && Theme.tetoPicture !== ""
+                active: Theme.characterMode && pill.expanded && Theme.tetoPicture !== ""
                 anchors.fill: parent
                 sourceComponent: Rectangle {
                     id: tetoLayer
@@ -981,10 +981,10 @@ Item {
                         height: Math.min(parent.height, width * 0.69)
                         visible: pill.tetoHero
                         gradient: Gradient {
-                            GradientStop { position: 0; color: "#50190a1a" }
-                            GradientStop { position: 0.34; color: "#00190a1a" }
-                            GradientStop { position: 0.62; color: "#07190a1a" }
-                            GradientStop { position: 1; color: "#241326" }
+                            GradientStop { position: 0; color: (Theme.frost ? Theme.alpha(Theme.mLow,0.31) : "#50190a1a") }
+                            GradientStop { position: 0.34; color: (Theme.frost ? "transparent" : "#00190a1a") }
+                            GradientStop { position: 0.62; color: (Theme.frost ? Theme.alpha(Theme.mLow,0.03) : "#07190a1a") }
+                            GradientStop { position: 1; color: (Theme.frost ? Theme.mContainer : "#241326") }
                         }
                     }
                     Rectangle {
@@ -993,8 +993,8 @@ Item {
                         width: parent.width
                         height: Math.max(0, parent.height - y)
                         gradient: Gradient {
-                            GradientStop { position: 0; color: "#241326" }
-                            GradientStop { position: 1; color: "#4d30112a" }
+                            GradientStop { position: 0; color: (Theme.frost ? Theme.mContainer : "#241326") }
+                            GradientStop { position: 1; color: (Theme.frost ? Theme.alpha(Theme.mContainer,0.44) : "#4d30112a") }
                         }
                     }
                     }
