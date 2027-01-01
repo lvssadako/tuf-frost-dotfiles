@@ -17,14 +17,14 @@ HUD='.config/quickshell/frosthud/'
 LUA='.config/hypr/hyprland.lua'
 APPS=('com.valvesoftware.Steam','com.heroicgameslauncher.hgl')
 LAYER='vulkan/implicit_layer.d/tuf_frost_clock'
-FILES=('Fuji.png','Teto.png','Stats.qml','shell.qml','metrics.py','toggle.py','frame_clock.c')
+FILES=('Fuji.png','Teto.png','FrostProfiles.js','FrostPortraits.png','Stats.qml','shell.qml','metrics.py','toggle.py','frame_clock.c')
 
 
 def flatpak_paths():
     # Steam Flatpak usa data -> .local/share y cache -> .cache.
     for app in APPS:
         for data in ('data','.local/share'):
-            for ext in ('.json','.so'):
+            for ext in ('.json','.so','_i686.json','_i686.so'):
                 yield f'.var/app/{app}/{data}/{LAYER}{ext}'
 
 
@@ -43,6 +43,33 @@ def build(tmp,cache):
                     '-pthread','-Wl,-z,relro,-z,now','-DFROST_CACHE='+json.dumps(str(cache),ensure_ascii=False),
                     str(tmp/'hud/frame_clock.c'),'-o',str(out)],check=True,timeout=45)
     return out.read_bytes()
+
+
+def build32(tmp,cache):
+    """Prefer multilib, otherwise link the installed Flatpak i386 glibc."""
+    out=tmp/'clock32.so'
+    args=['gcc','-std=c11','-m32','-march=i686','-O2','-shared','-fPIC','-pthread',
+          '-fvisibility=hidden','-Wl,-z,defs,-z,relro,-z,now',
+          '-DFROST_CACHE='+json.dumps(str(cache),ensure_ascii=False),
+          str(tmp/'hud/frame_clock.c'),'-o',str(out)]
+    if subprocess.run(args,capture_output=True,timeout=45).returncode:
+        for root in (HOME/'.local/share/flatpak',Path('/var/lib/flatpak')):
+            libs=sorted((root/'runtime/org.freedesktop.Platform.Compat.i386/x86_64').glob('*/active/files/libc.so.6'),reverse=True)
+            if libs:
+                # Fedora ships architecture-neutral glibc headers but omits
+                # the optional list of ENOSYS stubs without glibc-devel.i686.
+                # -z defs checks every referenced symbol against the real libc.
+                inc=tmp/'include'
+                (inc/'gnu').mkdir(exist_ok=True,parents=True)
+                (inc/'gnu/stubs-32.h').touch()
+                subprocess.run(args+['-nostdlib','-idirafter',str(inc),str(libs[0])],check=True,timeout=45)
+                break
+        else:
+            return None
+    data=out.read_bytes()
+    if data[:5]!=b'\x7fELF\x01' or data[18:20]!=b'\x03\x00':
+        raise ValueError('Se esperaba una biblioteca ELF i386.')
+    return data
 
 
 def plan(tmp,api):
@@ -83,6 +110,14 @@ def plan(tmp,api):
             'disable_environment':{'DISABLE_TUF_HUD':'1'}}}
         add(lib,build(tmp,cache))
         add(path+'.json',(json.dumps(meta,indent=2)+'\n').encode())
+        extra=build32(tmp,cache)
+        if extra:
+            lib32=path+'_i686.so'
+            meta['layer'].update(library_arch='32',name='VK_LAYER_TUF_frame_clock_32',library_path=str(HOME/lib32))
+            add(lib32,extra)
+            add(path+'_i686.json',(json.dumps(meta,indent=2)+'\n').encode())
+        else:
+            print('Sin runtime de 32 bits. Solo se instalará la capa de 64 bits para',app)
     add(LUA,patch.encode())
     return changes
 
@@ -108,7 +143,9 @@ def main():
             print('Alt + R:', 'configurado' if (tmp/'shortcut.lua').read_text().strip() in (HOME/LUA).read_text() else 'pendiente')
             for app in APPS:
                 layer=HOME/'.var/app'/app/'data'/LAYER
-                print(app, 'OK' if all(layer.with_suffix(ext).is_file() for ext in ('.json','.so')) else 'sin capa')
+                for bits,stem in ((64,str(layer)),(32,str(layer)+'_i686')):
+                    ok=all(Path(stem+ext).is_file() for ext in ('.so','.json'))
+                    print(app,bits,'OK' if ok else 'sin capa')
             sys.stdout.flush()
             subprocess.run([sys.executable,str(tmp/'hud/metrics.py'),'--once'],check=True)
             return
