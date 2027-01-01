@@ -1326,8 +1326,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
         RowText::new(
-            "Kasane Teto · Fondo",
-            if app.teto.failed(app.settings.teto_scene) {
+            "Frost Modes · Wallpaper",
+            if app.teto.failed(app.teto.scene_id(app.settings.teto_scene)) {
                 "No se pudo cargar la imagen. Elige otra escena."
             } else {
                 "Imagen local para la ventana principal. Sin fondo recupera el aspecto original."
@@ -1480,15 +1480,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 },
             );
             filtered_row(ui, &palette, &needle, &appearance, &appearance_rows[13], |ui| {
-                let choice = super::teto::choices()
-                    .find(|(id, _)| *id == app.settings.teto_scene)
-                    .map_or("Sin fondo", |(_, text)| text);
+                let active = if app.teto.mode > 1 && app.settings.teto_scene == 4 { 1 } else { app.settings.teto_scene };
+                let choice = app.teto.scenes().into_iter()
+                    .find(|(id, _)| *id == active)
+                    .map_or("Off", |(_, text)| text);
                 egui::ComboBox::from_id_salt("teto-main-wallpaper")
                     .selected_text(choice)
                     .width(200.0_f32.min(ui.available_width()))
                     .show_ui(ui, |ui| {
-                        for (id, text) in super::teto::choices() {
-                            let selected = id == app.settings.teto_scene;
+                        for (id, text) in app.teto.scenes().into_iter() {
+                            let selected = id == active;
                             if ui.selectable_label(selected, text).clicked() && !selected {
                                 app.settings.teto_scene = id;
                                 changed = true;
