@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Frost Modes. Keep the original Teto command, catalogue and restore point."""
+import motion
 import fcntl
 import json
 import os
@@ -111,11 +112,19 @@ def catalog(key):
                        title=entry['title'], live=False, still=str(path))
             rows.append(row)
         row.update(archive=False, web=True, source=entry['source'], credit=entry['credit'])
+    for extra in motion.entries(key,directory):
+        if not extra.get('ready',True):
+            continue
+        old=next((r for r in rows if r['live'] and str(directory/r['name'])==extra['video']),None)
+        if old:
+            old.update(web=True,archive=False,source=extra['source'],credit=extra['credit'])
+        else:
+            rows.append(extra)
     return rows
 
 
 def wallpaper(key, row):
-    return str(folder(key) / row['name']) if row['live'] else row['still']
+    return row.get('video', str(folder(key) / row['name'])) if row['live'] else row['still']
 
 
 def snapshot():
@@ -149,7 +158,7 @@ def initial(key, rows, data, live):
     last = read(last_file(key)) or ''
     if key == current(data):
         for r in rows:
-            if wallpaper(key, r) == visible_path(data):
+            if (live or not r['live']) and wallpaper(key, r) == visible_path(data):
                 return r
     allowed = [r for r in rows if live or not r['live']]
     return next((r for r in allowed if (str(r['n']) if key == 'teto' else r['name']) == last),
@@ -236,6 +245,10 @@ def change(cmd):
             key = 'teto'
             row = next((r for r in catalog(key) if r['n'] == int(cmd) - 1), None)
         elif key in MODES:
+            if sep and name.startswith('live-'):
+                target = next((r for r in motion.entries(key,folder(key)) if r['name']==name),None)
+                if target and live:
+                    motion.fetch(target)
             options = catalog(key)
             row = (next((r for r in options if r['name'] == name), None) if sep
                    else initial(key, options, old, live))
@@ -245,7 +258,7 @@ def change(cmd):
             raise RuntimeError('Wallpaper unavailable. Check the mode folder.')
     if row['live'] and not live:
         raise RuntimeError('Enable live wallpapers in Lucid first.')
-    video = str(folder(key) / row['name']) if row['live'] else ''
+    video = row.get('video', str(folder(key) / row['name'])) if row['live'] else ''
     new = dict(current_theme=MODES[key][0], current_mode='dark',
                current_wallpaper=row['still'],
                current_live_wallpaper=video+'\n'+row['still']+'\n')
@@ -268,12 +281,20 @@ def gui_data():
         rows = catalog(key)
         folder(key).mkdir(exist_ok=True, parents=True)
         originals = [r for name in ORIGINALS[key] for r in rows if r['name'] == name]
-        main = [r for r in rows if r['web']]
+        main = [r for r in rows if r['web'] and not r['live']]
         for i, row in enumerate(originals):
             main.insert(i * 5, row)
-        rows = main + [r for r in rows if r['archive']]
+        videos=[]
+        for video in motion.entries(key,folder(key)):
+            if video.get('ready',True):
+                video=next(r for r in rows if r['live'] and wallpaper(key,r)==video['video'])
+            videos.append(video)
+        ordered = [r for r in videos if r['web']]
+        for i, row in enumerate(r for r in videos if not r['web']):
+            ordered.insert(i*5,row)
+        rows = main + ordered + [r for r in rows if r['archive']]
         for row in rows:
-            row['url'] = Path(row['still']).as_uri()
+            row['url'] = Path(row['still']).as_uri() if row.get('ready',True) else ''
         image = folder(key) / cover
         colors = json.loads(palette(key).read_text())
         profiles.append(dict(key=key, name=title, tone=tone, items=rows,
@@ -284,6 +305,8 @@ def gui_data():
 
 def run():
     cmd = sys.argv[1] if len(sys.argv)>1 else 'gui'
+    if cmd == 'sync-live':
+        sys.exit(motion.sync(folder,sys.argv[2] if len(sys.argv)>2 else None))
     if cmd == 'sync':
         sys.exit(sync(folder))
     if cmd == 'gui':
@@ -298,7 +321,10 @@ def run():
         fcntl.flock(lock, fcntl.LOCK_EX)
         if cmd != 'status':
             change(cmd)
-        print(json.dumps(status()))
+        info=status()
+        if info['active']:
+            info['poster']=Path(snapshot()['current_wallpaper'].strip()).as_uri()
+        print(json.dumps(info))
 
 
 if __name__ == '__main__':
