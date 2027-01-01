@@ -68,7 +68,7 @@ class Modes(unittest.TestCase):
         output = subprocess.check_output([sys.executable, '-c',
             'import teto,json; print(json.dumps(teto.gui_data()))'], env=self.env, cwd=self.app)
         for mode in json.loads(output)['profiles']:
-            rows = [r for r in mode['items'] if not r['archive']]
+            rows = [r for r in mode['items'] if not r['archive'] and not r['live']]
             self.assertEqual(len(rows), 15)
             self.assertEqual(sum(r['web'] for r in rows), 12)
             self.assertEqual(len({r['n'] for r in rows}), 15)
@@ -90,3 +90,23 @@ class Modes(unittest.TestCase):
         self.apply('off')
         self.assertEqual((self.cache/'current_theme').read_text(), 'tuf-nagi')
         self.assertEqual(json.loads(backup.read_text()), self.original)
+
+    def test_videos(self):
+        remote=json.loads((self.app/'live.json').read_text())
+        self.assertEqual(len({r['download'] for items in remote.values() for r in items}),48)
+        for k,items in remote.items():
+            self.assertEqual(len(items),12)
+            folder=self.app/'ambient'
+            folder.mkdir(exist_ok=True)
+            for i in range(3):
+                for suffix in ['.mp4','.jpg']:
+                    (folder/(k+'-'+str(i)+suffix)).touch()
+            self.assertEqual(self.apply(k+':'+k+'-1')['current'],5000001)
+            self.assertTrue((self.cache/'current_live_wallpaper').read_text().startswith(str(folder/(k+'-1.mp4'))))
+            self.apply('off')
+            self.assertEqual((self.cache/'current_live_wallpaper').read_text(),'')
+        result=subprocess.check_output([sys.executable,'-c','import teto,json;print(json.dumps(teto.gui_data()))'],cwd=self.app,env=self.env)
+        for p in json.loads(result)['profiles']:
+            rows=[row for row in p['items'] if row['live'] and not row['archive']]
+            self.assertEqual(len(rows),15)
+            self.assertEqual(sum(row['web'] for row in rows),12)
