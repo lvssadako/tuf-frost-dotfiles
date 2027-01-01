@@ -1,3 +1,4 @@
+import "FrostProfiles.js" as Profiles
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -6,7 +7,9 @@ import Quickshell.Hyprland
 
 ShellRoot {
     id: root
-    property bool teto:false
+    property string mode:""
+    readonly property var profile:Profiles.lookup(mode)
+    readonly property bool teto:mode==="tuf-kasane-teto" || profile!==null
     property var metrics: ({})
     readonly property int focused: Hyprland.activeToplevel?.lastIpcObject?.pid || 0
     onFocusedChanged:if(reader?.running)reader.write(focused+"\n")
@@ -20,8 +23,8 @@ ShellRoot {
         path:Quickshell.env("HOME")+"/.cache/current_theme"
         watchChanges:true; printErrors:false
         onFileChanged:reload()
-        onLoaded:root.teto=text().trim()==="tuf-kasane-teto"
-        onLoadFailed:root.teto=false
+        onLoaded:root.mode=text().trim()
+        onLoadFailed:root.mode=""
     }
     Process {
         id:reader
@@ -41,20 +44,24 @@ ShellRoot {
         id: overlay
         screen: Quickshell.screens.find(s=>s.name===Hyprland.focusedMonitor?.name) || Quickshell.screens[0]
         readonly property bool full:!!Hyprland.monitorFor(screen)?.activeWorkspace?.hasFullscreen
-        readonly property real factor:Math.min(1.2,Math.max(.78,Math.min(screen.width/1586,screen.height/992)))
-        anchors {top:true; right:true}
-        margins.top:full?22:63
-        margins.right:22
+        // A top-only layer surface is horizontally centred by the compositor.
+        // 75% of the original footprint on the A16. Keep small displays legible.
+        readonly property real sizeRatio: 0.75
+        readonly property real factor: Math.min((screen.width - 24) / strip.width,
+            Math.max(0.72, sizeRatio * Math.min(1.4, screen.width / 1760, screen.height / 1100)))
+        anchors { top: true }
+        margins.top: (full ? 8 : 62) + (root.teto ? 0 : 8)
         exclusionMode:ExclusionMode.Ignore
         WlrLayershell.layer:WlrLayer.Overlay
         WlrLayershell.namespace:"tuf-frost-performance"
         WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
         mask:Region {width:0;height:0}
         color:"transparent"
-        implicitWidth:Math.ceil(316*factor)
-        implicitHeight:Math.ceil(369*factor)
+        implicitWidth:Math.ceil(strip.width * factor)
+        implicitHeight:Math.ceil(strip.height * factor)
         Stats {
-            teto:root.teto; dataPoint:root.metrics
+            id: strip
+            teto:root.teto; profile:root.profile; dataPoint:root.metrics
             transformOrigin:Item.TopLeft; scale:overlay.factor
         }
     }
