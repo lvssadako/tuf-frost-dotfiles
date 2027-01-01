@@ -157,7 +157,7 @@ Item {
                 sourceComponent: Canvas {
                     id: scenery
                     readonly property string folder: "file://" + Quickshell.env("HOME") + "/.local/share/tuf-frost/lucid-centers/"
-                    readonly property url picture: folder + (Theme.tetoMode ? "Teto.png" : "Fuji.png")
+                    readonly property url picture: Theme.frost ? Theme.characterArt : folder + (Theme.tetoMode ? "Teto.png" : "Fuji.png")
                     readonly property real tl: glassBase.topLeftRadius
                     readonly property real tr: glassBase.topRightRadius
                     onTlChanged: requestPaint()
@@ -177,15 +177,15 @@ Item {
                         c.moveTo(0,height); c.lineTo(0,tl); c.quadraticCurveTo(0,0,tl,0)
                         c.lineTo(width-tr,0); c.quadraticCurveTo(width,0,width,tr)
                         c.lineTo(width,height); c.closePath(); c.clip()
-                        const h = width*(Theme.tetoMode ? 992/1586 : 0.75)
-                        c.drawImage(picture,0,(height-h)*(Theme.tetoMode ? 0.11 : 0.03),width,h)
+                        const h = width*(Theme.characterMode ? 992/1586 : 0.75)
+                        c.drawImage(picture,0,(height-h)*(Theme.frost ? 0.43 : Theme.tetoMode ? 0.11 : 0.03),width,h)
                         const shade = c.createLinearGradient(0,0,width,0)
                         shade.addColorStop(0,"rgba(8,8,25,0.67)")
                         shade.addColorStop(0.58,"rgba(8,8,25,0.03)")
                         shade.addColorStop(1,"rgba(8,8,25,0.08)")
                         c.fillStyle = shade; c.fillRect(0,0,width,height)
                         const fade = c.createLinearGradient(0,0,0,height)
-                        const rgb = Theme.tetoMode ? "33,15,35" : "13,21,48"
+                        const rgb = Theme.frost ? Theme.frost.rgb : Theme.tetoMode ? "33,15,35" : "13,21,48"
                         fade.addColorStop(0,"rgba(8,8,24,0.33)")
                         fade.addColorStop(0.41,"rgba(8,8,24,0)")
                         fade.addColorStop(0.65,"rgba("+rgb+",0)")

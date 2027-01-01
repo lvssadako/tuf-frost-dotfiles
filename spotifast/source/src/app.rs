@@ -5497,6 +5497,25 @@ impl App {
     fn tick(&mut self, ctx: &egui::Context) {
         self.tick_sleep_timer(Instant::now());
         self.poll_custom_themes(ctx);
+        self.teto.poll_mode(ctx);
+        if let Some(mode) = self.teto.pending_mode {
+            let (palette, skin) = match mode {
+                1 => ("Teto Carmesí.json", Some("Teto 0401.wmz")),
+                2 => ("Frost Miku.json", Some("Frost Miku.wmz")),
+                3 => ("Frost Asuka.json", Some("Frost Asuka.wmz")),
+                4 => ("Frost Rei.json", Some("Frost Rei.wmz")),
+                _ => ("Fuji Glacial.json", None),
+            };
+            if self.custom_themes.find(palette).is_some() {
+                self.teto.pending_mode = None;
+                if self.settings.custom_theme.as_deref() != Some(palette) {
+                    self.actions.push(Action::SetCustomTheme(palette.to_owned()));
+                }
+                if self.settings.skin.as_deref() != skin {
+                    self.actions.push(Action::SetSkin(skin.map(str::to_owned)));
+                }
+            }
+        }
         self.retry_soloist_when_due(ctx);
         self.apply_soloist_prefs_when_due(ctx);
         if self.queued_play.is_some() && self.soloist_waiting() && !self.soloist_recovering() {

@@ -10,13 +10,23 @@ struct Scene {
     focus: [f32; 2],
 }
 
-const SCENES: [Scene; 4] = [
+const SCENES: [Scene; 13] = [
     Scene { name: "Estudio · 0401", bytes: include_bytes!("../../assets/teto/Estudio.png"), focus: [0.755, 0.41] },
     Scene { name: "Tokio bajo la lluvia", bytes: include_bytes!("../../assets/teto/Tokio.png"), focus: [0.74, 0.335] },
     Scene { name: "Luna carmesí", bytes: include_bytes!("../../assets/teto/Luna.jpg"), focus: [0.404, 0.45] },
     Scene { name: "Atardecer", bytes: include_bytes!("../../assets/teto/Atardecer.png"), focus: [0.50, 0.46] },
+    Scene { name: "Miku · Coast", bytes: include_bytes!("../../assets/frost/miku.webp"), focus: [0.33, 0.33] },
+    Scene { name: "Miku · Record store", bytes: include_bytes!("../../assets/frost/miku-2.webp"), focus: [0.7, 0.33] },
+    Scene { name: "Miku · Hydrangeas", bytes: include_bytes!("../../assets/frost/miku-3.webp"), focus: [0.66, 0.33] },
+    Scene { name: "Asuka · Dusk", bytes: include_bytes!("../../assets/frost/asuka.webp"), focus: [0.32, 0.33] },
+    Scene { name: "Asuka · Last train", bytes: include_bytes!("../../assets/frost/asuka-2.webp"), focus: [0.69, 0.33] },
+    Scene { name: "Asuka · Reading", bytes: include_bytes!("../../assets/frost/asuka-3.webp"), focus: [0.35, 0.33] },
+    Scene { name: "Rei · Snowfall", bytes: include_bytes!("../../assets/frost/rei.webp"), focus: [0.26, 0.33] },
+    Scene { name: "Rei · Aquarium", bytes: include_bytes!("../../assets/frost/rei-2.webp"), focus: [0.78, 0.33] },
+    Scene { name: "Rei · Meadow", bytes: include_bytes!("../../assets/frost/rei-3.webp"), focus: [0.61, 0.33] },
 ];
 
+#[cfg(test)]
 pub(super) fn choices() -> impl Iterator<Item = (u8, &'static str)> {
     std::iter::once((0, "Sin fondo")).chain(
         SCENES.iter().enumerate().map(|(i,s)| ((i + 1) as u8, s.name))
@@ -62,6 +72,9 @@ type Job = (u8, thread::JoinHandle<Option<Decoded>>);
 
 #[derive(Default)]
 pub(crate) struct Backdrop {
+    watcher: Option<std::sync::mpsc::Receiver<u8>>,
+    pub(crate) pending_mode: Option<u8>,
+    pub(crate) mode: u8,
     textures: Option<Pair>,
     job: Option<Job>,
     failed: Option<u8>,
@@ -72,6 +85,57 @@ pub(crate) struct Backdrop {
 }
 
 impl Backdrop {
+    // Watch only the Lucid theme name, never wallpapers or user media.
+    pub(crate) fn poll_mode(&mut self, ctx: &Context) {
+        if cfg!(test) { return; }
+        if self.watcher.is_none() {
+            let Some(home) = std::env::var_os("HOME") else { return };
+            let file = std::path::PathBuf::from(home).join(".cache/current_theme");
+            let (tx, rx) = std::sync::mpsc::channel();
+            let wake = ctx.clone();
+            self.watcher = Some(rx);
+            let _ = thread::Builder::new().name("frost-mode".into()).spawn(move || {
+                let mut last = u8::MAX;
+                loop {
+                    if let Ok(name) = std::fs::read_to_string(&file) {
+                        let mode = match name.trim() {
+                            "tuf-kasane-teto" => 1,
+                            "tuf-miku" => 2,
+                            "tuf-asuka" => 3,
+                            "tuf-rei" => 4,
+                            "" => last,
+                            _ => 0,
+                        };
+                        if last != mode {
+                            if tx.send(mode).is_err() { break; }
+                            last = mode;
+                            wake.request_repaint();
+                        }
+                    }
+                    thread::sleep(Duration::from_millis(950));
+                }
+            });
+        }
+        if let Some(mode) = self.watcher.as_ref().and_then(|r| r.try_iter().last()) {
+            self.pending_mode = Some(mode);
+            self.mode = mode;
+        }
+    }
+
+    pub(crate) fn scene_id(&self, choice: u8) -> u8 {
+        if choice == 0 || self.mode == 0 { return 0 }
+        if self.mode == 1 { return choice.min(4) }
+        5 + 3 * (self.mode - 2) + ((choice - 1) % 3)
+    }
+
+    pub(crate) fn scenes(&self) -> Vec<(u8, &'static str)> {
+        let mut out = vec![(0, "Off")];
+        for n in 1..=if self.mode == 1 { 4 } else { 3 } {
+            if let Some(item) = scene(self.scene_id(n)) { out.push((n, item.name)); }
+        }
+        out
+    }
+
     pub(super) fn ready(&self) -> bool {
         self.region.is_some()
     }
@@ -153,6 +217,18 @@ impl Backdrop {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn frost_profiles() {
+        let mut b = Backdrop::default();
+        for (mode,first) in [0,1,5,8,11].into_iter().enumerate() {
+            b.mode=mode as u8;
+            assert_eq!(b.scene_id(0),0);
+            assert_eq!(b.scene_id(1),first);
+            for (n,_) in b.scenes().into_iter().skip(1) {
+                assert!(scene(b.scene_id(n)).is_some());
+            }
+        }
+    }
     #[test]
     fn teto_images_decode_and_fit() {
         assert!(decode(0).is_none() && decode(255).is_none());

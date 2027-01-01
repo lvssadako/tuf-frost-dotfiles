@@ -20,6 +20,22 @@
 
 ## Previews
 
+### Frost Suite 1.1
+
+Miku, Asuka and Rei now have their own control center, game library, Spotifast skin and compact performance bar. The previews use sample data.
+
+![Controls](docs/previews/modes-controls.jpg)
+
+![Performance bar](docs/previews/modes-hud.png)
+
+Choose **Displays → Workspaces → Primary** to place workspace 1 and four of the six visible workspaces on the main display. The remaining two go to the other screen. Split keeps manual assignments.
+
+![Live wallpaper selection](docs/previews/modes-live.png)
+
+Each profile has 15 stills and 15 live wallpapers. Each set includes 12 web entries and three originals. Original videos are silent landscapes at 1920 × 1200. Download individual Full HD videos in **Live** or run the following after installation. You need curl, FFmpeg and ffprobe. Previously installed Teto videos are reused. Third-party media is downloaded to your personal cache.
+
+    python3 ~/.local/share/tuf-kasane-teto/teto.py sync-live
+
 ### Frost Modes
 
 **1** Kasane Teto　·　**2** Hatsune Miku　·　**3** Asuka Langley　·　**4** Rei Ayanami
@@ -69,7 +85,7 @@ Check FPS, 1% lows, frame time and resource usage. Press **Alt + R** again to hi
   <img src="docs/previews/hud-teto.png" width="38%" alt="HUD Teto · Midnight Glass">
 </p>
 
-For FPS in Steam and Heroic Flatpaks, install the [64-bit Vulkan layer (ES)](docs/performance.md).
+For FPS in Steam and Heroic Flatpaks, install the [64-bit and 32-bit Vulkan layers (ES)](docs/performance.md).
 
 ### Control center · TUF Frost Voice 1.1
 

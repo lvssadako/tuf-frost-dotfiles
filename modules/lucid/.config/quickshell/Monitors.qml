@@ -1,3 +1,4 @@
+import "FrostDistribution.js" as Distribution
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -127,6 +128,10 @@ Singleton {
                 list.sort((a, b) => {
                     return a.name < b.name ? -1 : 1;
                 });
+                // Avoid replacing a valid layout with an incomplete hotplug probe.
+                if (!list.length && root.outputs.length) return;
+                const ids = list.map(o => o.key)
+                for (const o of list) if (ids.indexOf(o.key) !== ids.lastIndexOf(o.key)) o.key = o.name
                 root.outputs = list;
                 root.probed = true;
             }
@@ -148,6 +153,7 @@ Singleton {
             if (event.name === "monitoradded" || event.name === "monitoraddedv2" || event.name === "monitorremoved" || event.name === "monitorremovedv2" || event.name === "configreloaded")
                 probeDebounce.restart();
 
+            if (event.name === "configreloaded" || event.name.startsWith("monitoradded") || event.name.startsWith("monitorremoved")) settleOwners.restart()
             if (event.name === "configreloaded" && root.gatherPending) {
                 root.gatherPending = false;
                 Quickshell.execDetached(["hyprctl", "eval", "if LucidMonitors and LucidMonitors.gather then LucidMonitors.gather() end"]);
@@ -973,7 +979,8 @@ Singleton {
         else if (Object.keys(assign).length > 0)
             plans[root.setupName(Object.values(assign))] = assign;
         return {
-            "mode": p.mode === "split" ? "split" : "shared",
+            "mode": p.mode === "split" ? "split" : p.mode === "shared" ? "shared" :
+                    p.mode === "primary" || Prefs.monitorShellScreen !== "" ? "primary" : "shared",
             "assign": assign,
             "plans": plans
         };
@@ -982,9 +989,20 @@ Singleton {
     readonly property string workspaceSetup: root.setupName(root.workspaceKeys)
     readonly property var workspacePlan: ({
         "mode": root.workspacePrefs.mode,
-        "assign": root.planFor(root.workspaceSetup)
+        "assign": root.followsPrimary ?
+          Distribution.distribute(root.workspaceKeys, root.keyOf(root.mainScreen), root.workspaceCount, Prefs.workspacesShown)
+          : root.planFor(root.workspaceSetup)
     })
-    readonly property bool workspacesSplit: root.workspacePlan.mode === "split"
+    readonly property bool followsPrimary: root.workspacePrefs.mode === "primary"
+    readonly property bool workspacesSplit: root.followsPrimary || root.workspacePlan.mode === "split"
+    readonly property bool primaryReady: !root.followsPrimary || (root.workspaceKeys.length > 0 && root.workspaceKeys.length === root.outputs.filter(o => !o.disabled && !o.mirrorOf && root.isOn(o.key) && !root.mirrorOf(o.key)).length)
+    function restoreOwnedSpaces() {
+        if (root.probed && root.moduleInstalled && root.followsPrimary && root.primaryReady && !root.gatherPending && dataFile.current === root.rulesLua)
+            Quickshell.execDetached(["hyprctl","eval","if LucidMonitors and LucidMonitors.gather then LucidMonitors.gather() end"])
+    }
+    Timer {id: settleOwners; interval: 1650; onTriggered: root.restoreOwnedSpaces()}
+    onWorkspacePlanChanged: settleOwners.restart()
+    onPrimaryReadyChanged: { rulesDebounce.restart(); settleOwners.restart() }
     // split, but belonging to nothing plugged in, so hyprland places them itself
     readonly property int strayWorkspaces: {
         if (!root.workspacesSplit)
@@ -1069,7 +1087,8 @@ Singleton {
 
     // the displays a workspace can live on: on, and not showing another one
     readonly property var workspaceKeys: root.orderedKeys.filter((k) => {
-        return root.isOn(k) && root.mirrorOf(k) === "";
+        const o = root.output(k)
+        return o && !o.disabled && !o.mirrorOf && root.isOn(k) && root.mirrorOf(k) === "";
     })
 
     // runs of workspaces, from the leftmost display to the rightmost
@@ -1085,7 +1104,15 @@ Singleton {
     }
 
     function setWorkspaceMode(mode) {
-        const assign = root.workspacePlan.assign;
+        if (mode === "primary" || mode === "shared") {
+            let prefs={}
+            try { prefs=JSON.parse(Prefs.monitorWorkspaces || "{}") || {} } catch (_) {}
+            if (typeof prefs!=="object" || Array.isArray(prefs)) prefs={}
+            prefs.mode = mode
+            Prefs.set("monitorWorkspaces", JSON.stringify(prefs))
+            return
+        }
+        const assign = root.planFor(root.workspaceSetup);
         root.writeWorkspaces(mode, (mode === "split" && Object.keys(assign).length === 0) ? root.evenSplit() : assign);
     }
 
@@ -1170,16 +1197,16 @@ Singleton {
 
     function writeRules() {
         // the split depends on what is plugged in, so it waits for the first look
-        if (!Prefs.loaded || !dataFile.ready || !root.probed || root.rulesLua === dataFile.current)
+        if (!Prefs.loaded || !dataFile.ready || !root.probed || !root.primaryReady || root.rulesLua === dataFile.current)
             return ;
 
-        dataFile.reloadAfter = root.workspacePart(dataFile.current) !== root.workspacePart(root.rulesLua);
+        dataFile.reloadAfter = dataFile.reloadAfter || root.workspacePart(dataFile.current) !== root.workspacePart(root.rulesLua);
         dataFile.current = root.rulesLua;
         dataFile.setText(root.rulesLua);
     }
 
     onRulesLuaChanged: rulesDebounce.restart()
-    onProbedChanged: rulesDebounce.restart()
+    onProbedChanged: { rulesDebounce.restart(); settleOwners.restart() }
 
     // a workspace rule only places a workspace as it is made, so once the new
     // rules are in, the open ones are moved to their displays
@@ -1225,6 +1252,7 @@ Singleton {
         // the rules live in hyprland, so it re-reads once the file is on disk
         onSaved: {
             if (dataFile.reloadAfter) {
+                dataFile.reloadAfter = false;
                 root.gatherPending = true;
                 // in turn with the pointer's setcursors (cursortheme.py)
                 Quickshell.execDetached(["python3", Pointer.helper, "reload"]);

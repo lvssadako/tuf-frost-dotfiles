@@ -1,4 +1,4 @@
-"""Compilación local de Spotifast Teto para Fedora. No modifica /usr/bin."""
+"""Compilación local de Spotifast Frost para Fedora. No modifica /usr/bin."""
 import argparse, os, json, sys, tempfile, hashlib, subprocess, shutil, re
 from pathlib import Path
 
@@ -18,6 +18,10 @@ def output(*a):return subprocess.check_output([str(v) for v in a],text=True).str
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def resource(name):
     base=Path(__file__).resolve().parent
+    if name.startswith('source/assets/frost/'):
+        file=Path(name).name
+        key=file.split('.')[0].split('-')[0]
+        return (base.parent/'modules/teto/Pictures/wallpapers'/('tuf-'+key)/file).read_bytes()
     if name.startswith('source/assets/teto/'):
         catalog=Path('Pictures/wallpapers/tuf-kasane-teto')
         file={'Tokio.png':'01-Tokio.png','Estudio.png':'09-Teto-Estudio.png',
@@ -37,12 +41,12 @@ def write(path,data,mode=0o644):
 def stage(root):
     manifest=json.loads(resource('manifest.json'))
     for name,item in manifest.items():
-        if Path(name).is_absolute() or '..' in Path(name).parts or not name.startswith(('src/','assets/teto/')):
+        if Path(name).is_absolute() or '..' in Path(name).parts or not name.startswith(('src/','assets/teto/','assets/frost/')):
             raise ValueError('Ruta no válida en el manifiesto.')
         path=root/name
         if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
             raise ValueError('El árbol contiene un enlace inesperado.')
-        if (digest(path) if path.exists() else None) not in (item['before'],item['after']):
+        if (digest(path) if path.exists() else None) not in (item['before'],item['after'],item.get('previous',item['before'])):
             raise ValueError('El código local difiere de v0.19.0. Se conservó '+str(path))
         if hashlib.sha256(resource('source/'+name)).hexdigest()!=item['after']:
             raise ValueError('Revisa el paquete. No coincide '+name)
@@ -91,8 +95,8 @@ def packages(install):
 def desktop():
     path=str(EXE).replace('%','%%').replace('\\','\\\\').replace('"','\\"')
     return f"""[Desktop Entry]
-Name=Spotifast Teto
-Comment=Biblioteca con fondos de Kasane Teto y paneles de cristal
+Name=Spotifast Frost
+Comment=Biblioteca con fondos de Frost Modes y paneles de cristal
 Type=Application
 Exec="{path}"
 Icon=spotifast
@@ -108,8 +112,8 @@ def install(binary):
     write(EXE,binary.read_bytes(),0o755)
     write(ENTRY,desktop())
     write(OWN,json.dumps({str(p):digest(p) for p in (EXE,ENTRY)}).encode())
-    say('Instalado como Spotifast Teto. Cierra la versión que esté abierta con Ctrl+Q y abre Spotifast Teto desde el lanzador.')
-    say('Si aparece el minirreproductor, pulsa Ctrl+M. En Ajustes → Apariencia busca Kasane Teto.')
+    say('Instalado como Spotifast Frost. Cierra la versión que esté abierta con Ctrl+Q y abre Spotifast Frost desde el lanzador.')
+    say('Si aparece el minirreproductor, pulsa Ctrl+M. En Ajustes → Apariencia busca Frost Modes.')
 def uninstall():
     if not OWN.is_file():sys.exit('No hay una instalación registrada.')
     old=json.loads(OWN.read_text())
@@ -152,7 +156,7 @@ def cargo_step(env,*args):
         say('Reanudando Cargo con la ruta corregida de projectM.')
         run('cargo',*args,cwd=SRC,env=env)
 def main():
-    p=argparse.ArgumentParser(description='Spotifast Teto 0.19.0 para Fedora')
+    p=argparse.ArgumentParser(description='Spotifast Frost 0.19.0 para Fedora')
     p.add_argument('--fedora',action='store_true',help='Instalar con DNF las dependencias de desarrollo que falten')
     g=p.add_mutually_exclusive_group()
     g.add_argument('--uninstall',action='store_true',help='Retirar solo el binario y el lanzador personales')

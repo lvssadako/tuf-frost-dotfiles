@@ -16,6 +16,6 @@ with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('files.txt','')
     z.writestr('media.json','{}')
     z.writestr('shortcut.lua',lua[lua.index(start):lua.index(end)+len(end)]+'\n')
-    for f in ('Fuji.png','Teto.png','Stats.qml','shell.qml','metrics.py','toggle.py','frame_clock.c'):
+    for f in ('Fuji.png','Teto.png','FrostProfiles.js','FrostPortraits.png','Stats.qml','shell.qml','metrics.py','toggle.py','frame_clock.c'):
         z.write(root/'modules/lucid/.config/quickshell/frosthud'/f,'hud/'+f)
 print(dest)

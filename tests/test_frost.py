@@ -82,6 +82,8 @@ class Deployment(unittest.TestCase):
         for index in available:
             self.assertEqual(teto('next')['current'],index)
             self.assertEqual(bool((self.home/'.cache/current_live_wallpaper').read_text().splitlines()[0]),4<=index<=7)
+        for n in range(3):
+            self.assertEqual(teto("next")["current"],5000000+n)
         self.assertEqual(teto('next')['current'],0)
         sync('Teto Carmesí')
         self.assertFalse(teto('off')['active'])

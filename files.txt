@@ -158,7 +158,9 @@ modules/lucid/.config/quickshell/DesktopIcons.qml
 modules/lucid/.config/quickshell/DrawnPointer.qml
 modules/lucid/.config/quickshell/Edit.qml
 modules/lucid/.config/quickshell/Env.qml
+modules/lucid/.config/quickshell/FrostDistribution.js
 modules/lucid/.config/quickshell/FrostIsland.qml
+modules/lucid/.config/quickshell/FrostProfiles.js
 modules/lucid/.config/quickshell/FrostState.qml
 modules/lucid/.config/quickshell/Glass.qml
 modules/lucid/.config/quickshell/HeldPointer.qml
@@ -262,6 +264,7 @@ modules/lucid/.config/quickshell/assets/workspaces-overview.webp
 modules/lucid/.config/quickshell/clock.qml
 modules/lucid/.config/quickshell/frostgames/Action.qml
 modules/lucid/.config/quickshell/frostgames/Caption.qml
+modules/lucid/.config/quickshell/frostgames/FrostProfiles.js
 modules/lucid/.config/quickshell/frostgames/GameBanner.qml
 modules/lucid/.config/quickshell/frostgames/GameDetails.qml
 modules/lucid/.config/quickshell/frostgames/GameDialog.qml
@@ -278,6 +281,8 @@ modules/lucid/.config/quickshell/frostgames/launcher.py
 modules/lucid/.config/quickshell/frostgames/logo.png
 modules/lucid/.config/quickshell/frostgames/shell.qml
 modules/lucid/.config/quickshell/frostgames/steam.py
+modules/lucid/.config/quickshell/frosthud/FrostPortraits.png
+modules/lucid/.config/quickshell/frosthud/FrostProfiles.js
 modules/lucid/.config/quickshell/frosthud/Fuji.png
 modules/lucid/.config/quickshell/frosthud/Stats.qml
 modules/lucid/.config/quickshell/frosthud/Teto.png
@@ -861,8 +866,14 @@ modules/spotifast/.config/spotifast/milkdrop/TUF 0401 - Orbita.milk
 modules/spotifast/.config/spotifast/milkdrop/TUF 0401 - Pulso.milk
 modules/spotifast/.config/spotifast/milkdrop/TUF 0401 - Sakura.milk
 modules/spotifast/.config/spotifast/settings.json
+modules/spotifast/.config/spotifast/skins/Frost Asuka.wmz
+modules/spotifast/.config/spotifast/skins/Frost Miku.wmz
+modules/spotifast/.config/spotifast/skins/Frost Rei.wmz
 modules/spotifast/.config/spotifast/skins/Teto 0401.wmz
+modules/spotifast/.config/spotifast/themes/Frost Asuka.json
 modules/spotifast/.config/spotifast/themes/Frost Aurora.json
+modules/spotifast/.config/spotifast/themes/Frost Miku.json
+modules/spotifast/.config/spotifast/themes/Frost Rei.json
 modules/spotifast/.config/spotifast/themes/Fuji Amanecer.json
 modules/spotifast/.config/spotifast/themes/Fuji Glacial.json
 modules/spotifast/.config/spotifast/themes/Teto 0401.json
@@ -881,10 +892,36 @@ modules/teto/.config/lucid/themes/tuf-rei/meta.json
 modules/teto/.config/lucid/themes/tuf-rei/quickshell.json
 modules/teto/.local/share/applications/tuf-kasane-teto.desktop
 modules/teto/.local/share/tuf-kasane-teto/Selector.qml
+modules/teto/.local/share/tuf-kasane-teto/ambient/asuka-0.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/asuka-0.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/asuka-1.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/asuka-1.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/asuka-2.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/asuka-2.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/miku-0.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/miku-0.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/miku-1.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/miku-1.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/miku-2.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/miku-2.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/rei-0.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/rei-0.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/rei-1.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/rei-1.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/rei-2.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/rei-2.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/teto-0.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/teto-0.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/teto-1.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/teto-1.mp4
+modules/teto/.local/share/tuf-kasane-teto/ambient/teto-2.jpg
+modules/teto/.local/share/tuf-kasane-teto/ambient/teto-2.mp4
 modules/teto/.local/share/tuf-kasane-teto/fondos.json
 modules/teto/.local/share/tuf-kasane-teto/gallery.py
+modules/teto/.local/share/tuf-kasane-teto/live.json
 modules/teto/.local/share/tuf-kasane-teto/mini/1.jpg
 modules/teto/.local/share/tuf-kasane-teto/modes.svg
+modules/teto/.local/share/tuf-kasane-teto/motion.py
 modules/teto/.local/share/tuf-kasane-teto/teto.py
 modules/teto/.local/share/tuf-kasane-teto/teto.svg
 modules/teto/.local/share/tuf-kasane-teto/web.json

@@ -71,3 +71,25 @@ class Readings(unittest.TestCase):
         toggle.toggle()
         self.assertEqual(launch.call_count,1)
         self.assertEqual(ipc.call_args.args[0][-2:],['frostHud','close'])
+
+class GameFocus(unittest.TestCase):
+    def test_flatpak_namespaces(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            p=root/'8262'
+            p.mkdir()
+            (p/'status').write_text("NSpid: 8262 471 35\n")
+            (p/'cgroup').write_text('0::/app-flatpak-com.valvesoftware.Steam-1.scope')
+            ids,app=metrics.focus_ids(8262,root)
+            self.assertEqual(ids,(8262,471,35))
+            now=12*metrics.SECOND
+            dirs=[]
+            for group,interval in zip(metrics.APPS[:2],(16_666_667,8_333_333)):
+                directory=root/'.var/app'/group/'cache'
+                directory.mkdir(parents=True)
+                dirs.append(directory)
+                data=[now-j*interval for j in reversed(range(120))]
+                (directory/'tuf-frost-frames-35-test01').write_bytes(metrics.CLOCK.pack(120,*data,*([0]*3976)))
+            self.assertEqual(metrics.frames(dirs,now,ids,app)['fps'],60)
+            self.assertEqual(metrics.frames(dirs,now,ids,metrics.APPS[1])['fps'],120)
+            self.assertFalse(metrics.frames(dirs,now,123456))

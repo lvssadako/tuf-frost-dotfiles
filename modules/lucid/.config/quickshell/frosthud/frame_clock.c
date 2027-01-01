@@ -1,4 +1,4 @@
-// Vulkan layer for frame timing. Linux x86_64. Only successful queue presentations
+// Vulkan layer for frame timing. Linux x86_64 / i686. Only successful queue presentations
 // contribute timestamps. No framebuffer reads, image copies, or rendering commands.
 #define _GNU_SOURCE
 #include <stdint.h>
@@ -69,7 +69,9 @@ static Dispatch *lookup(Dispatch **head,void *h,int remove_entry) {
 // Private, bounded rolling buffer shared with metrics.py, one per process.
 enum { COUNT=4096 };
 typedef struct { _Atomic uint64_t serial, ns[COUNT]; } Frames;
+_Static_assert(sizeof(Frames) == 4097 * 8, "Frame ABI mismatch");
 static Frames *buffer;
+static pid_t owner;
 static char filename[PATH_MAX];
 static pthread_once_t started=PTHREAD_ONCE_INIT;
 static pthread_mutex_t writer=PTHREAD_MUTEX_INITIALIZER;
@@ -89,7 +91,7 @@ static void begin_stream(void) {
     if (fd<0) return;
     if (!ftruncate(fd,sizeof(Frames))) {
         void *map=mmap(NULL,sizeof(Frames),PROT_READ|PROT_WRITE,MAP_SHARED,fd,0);
-        if (map!=MAP_FAILED) buffer=map;
+        if (map!=MAP_FAILED) { buffer=map; owner=getpid(); }
     }
     close(fd);
     if (!buffer) unlink(filename);
@@ -97,7 +99,7 @@ static void begin_stream(void) {
 __attribute__((destructor)) static void end_stream(void) {
     if (buffer) {
         munmap(buffer,sizeof(Frames));
-        unlink(filename);
+        if (owner==getpid()) unlink(filename);
     }
 }
 static int32_t submit(void *queue,const void *info) {

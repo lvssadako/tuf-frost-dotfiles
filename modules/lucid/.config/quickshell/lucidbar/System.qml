@@ -2007,10 +2007,10 @@ BarPill {
     ]
 
     // TUF Frost · same system services, two control centre palettes.
-    property color inkAccent: Theme.tetoMode ? "#ff85a7" : "#9eaeff"
-    readonly property color onAccent: Theme.tetoMode ? "#2d091b" : "#080e28"
+    property color inkAccent: Theme.frost ? Theme.frost.accent : Theme.tetoMode ? "#ff85a7" : "#9eaeff"
+    readonly property color onAccent: Theme.frost ? Theme.frost.on : Theme.tetoMode ? "#2d091b" : "#080e28"
     readonly property color paper: "#f8f8ff"
-    property color panelInk: Theme.tetoMode ? "#210f23" : "#0d1530"
+    property color panelInk: Theme.frost ? Theme.frost.ink : Theme.tetoMode ? "#210f23" : "#0d1530"
     Behavior on inkAccent { ColorAnimation { duration: Theme.barMs(180) } }
     Behavior on panelInk { ColorAnimation { duration: Theme.barMs(180) } }
 

@@ -36,6 +36,8 @@ Column {
         else
             bits.push(o.width + " × " + o.height + " at " + Monitors.rateLabel(o.refresh) + (o.scale !== 1 ? ", scaled " + Math.round(o.scale * 100) + "%" : ""));
 
+        if (page.savedPrimary !== "" && !page.primaryMissing && page.currentPrimary === o.name)
+            bits.push(I18n.tr("Primary"));
         if (o.focused && Monitors.liveCount > 1)
             bits.push(I18n.tr("in use now"));
 
@@ -104,6 +106,323 @@ Column {
             showDivider: false
         }
 
+    }
+
+    // TUF Frost Primary 1.0. Keep the choice in Lucid's native shell setting.
+    // A disconnected choice must survive the temporary move to another output.
+    readonly property var primaryChoices: {
+        const live = Quickshell.screens;
+        const all = Monitors.outputs;
+        return all.filter(o => !o.disabled && !o.mirrorOf && Monitors.isOn(o.key)
+            && !Monitors.mirrorOf(o.key) && live.some(s => s.name === o.name))
+            .sort((a, b) => a.x - b.x || a.y - b.y)
+            .map(o => {
+                // Two monitors can report the same EDID. In that case use the port.
+                const port = all.some(p => p !== o && p.key === o.key);
+                const key = port ? o.name : o.key;
+                return { key: key, name: o.name, id: o.key,
+                    label: Monitors.shortLabel(o.key),
+                    spec: o.name + "   ·   " + o.width + " × " + o.height + "   ·   " + Monitors.rateLabel(o.refresh) };
+            });
+    }
+    readonly property string savedPrimary: Prefs.monitorShellScreen
+    readonly property string currentPrimary: Monitors.mainScreen ? Monitors.mainScreen.name : ""
+    readonly property bool primaryMissing: savedPrimary !== "" && !primaryChoices.some(o =>
+        o.name === page.savedPrimary || o.id === page.savedPrimary)
+    readonly property bool separatePlacement: Prefs.monitorBarScreen !== "" || Prefs.monitorDockScreen !== ""
+
+    function choosePrimary(name) {
+        if (name === "") {
+            Monitors.setShellScreen("");
+            return;
+        }
+        const pick = page.primaryChoices.find(o => o.name === name);
+        if (!pick) return;
+        const screen = Monitors.screenFor(pick.key);
+        Monitors.setShellScreen(screen && screen.name === pick.name ? pick.key : pick.name);
+        page.focusKey = pick.id;
+        if (Monitors.followsPrimary) Monitors.restoreOwnedSpaces();
+    }
+
+    SettingCard {
+        objectName: "primary-display-card"
+        visible: Monitors.probed && (page.primaryChoices.length > 0 || page.savedPrimary !== "")
+
+        SettingRow {
+            title: I18n.tr("Primary display")
+            resetKey: "monitorShellScreen"
+            description: I18n.tr("Choose the display for Lucid and notifications. Set Workspaces to Primary to follow this choice automatically.")
+            stacked: true
+            warning: page.primaryMissing ? I18n.tr("%1 is unavailable. Lucid will switch back when it returns.", page.savedPrimary.replace(/^desc:/, "")) : ""
+
+            Column {
+                width: parent.width
+                spacing: Theme.dp(8)
+
+                Repeater {
+                    id: primaryRows
+                    model: page.primaryChoices
+
+                    Rectangle {
+                        id: choice
+
+                        required property var modelData
+                        required property int index
+                        readonly property bool activeOutput: page.currentPrimary === choice.modelData.name
+                        readonly property bool picked: choice.activeOutput && page.savedPrimary !== "" && !page.primaryMissing
+                        readonly property color ink: choice.picked ? Theme.fgAccentContainer : Theme.text
+                        objectName: "primary-" + choice.modelData.name
+                        width: parent.width
+                        height: Math.max(Theme.dp(68), details.implicitHeight + Theme.dp(20))
+                        radius: Theme.shapeMd
+                        color: choice.picked ? Theme.accentContainer : hoverArea.containsMouse ? Theme.bgActive : Theme.bgSunken
+                        border.width: choice.activeFocus ? 2 : 0
+                        border.color: Theme.accent
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: choice.modelData.label + ", " + choice.modelData.spec
+                        Accessible.checked: choice.picked
+                        Accessible.onPressAction: choice.selectOutput()
+                        Keys.onReturnPressed: choice.selectOutput()
+                        Keys.onEnterPressed: choice.selectOutput()
+                        Keys.onSpacePressed: choice.selectOutput()
+                        function selectOutput() { page.choosePrimary(choice.modelData.name); }
+
+                        Rectangle {
+                            id: badge
+
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.dp(14)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.dp(36)
+                            height: Theme.dp(25)
+                            radius: Theme.dp(5)
+                            color: "transparent"
+                            border.width: Theme.dp(2)
+                            border.color: choice.ink
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: choice.index + 1
+                                color: choice.ink
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontLabelLg
+                                font.weight: Font.DemiBold
+                            }
+
+                            Rectangle {
+                                anchors.top: parent.bottom
+                                anchors.topMargin: Theme.dp(2)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Theme.dp(16)
+                                height: Theme.dp(2)
+                                color: choice.ink
+                            }
+                        }
+
+                        Column {
+                            id: details
+
+                            anchors.left: badge.right
+                            anchors.right: status.left
+                            anchors.margins: Theme.dp(14)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.dp(3)
+
+                            Text {
+                                width: parent.width
+                                text: choice.modelData.label
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontBodyLg
+                                font.weight: Font.DemiBold
+                                color: choice.ink
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: choice.modelData.spec
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontLabelLg
+                                color: choice.picked ? choice.ink : Theme.subtext
+                                wrapMode: Text.Wrap
+                                textFormat: Text.PlainText
+                            }
+                        }
+
+                        Row {
+                            id: status
+
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.dp(16)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.dp(8)
+
+                            Text {
+                                visible: choice.activeOutput && choice.width > Theme.dp(410)
+                                text: choice.picked ? I18n.tr("Primary") : I18n.tr("In use")
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: choice.ink
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontLabelLg
+                                font.weight: Font.DemiBold
+                            }
+
+                            Rectangle {
+                                width: Theme.dp(20)
+                                height: width
+                                radius: width / 2
+                                color: "transparent"
+                                border.width: Theme.dp(2)
+                                border.color: choice.activeOutput ? choice.ink : Theme.subtext
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: Theme.dp(10)
+                                    height: width
+                                    radius: width / 2
+                                    color: choice.ink
+                                    visible: choice.activeOutput
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: hoverArea
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+                            onClicked: choice.selectOutput()
+                        }
+                    }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: Theme.dp(6)
+
+                    M3Button {
+                        objectName: "primary-auto"
+                        text: I18n.tr("Automatic")
+                        variant: page.savedPrimary === "" ? "filled" : "tonal"
+                        onClicked: page.choosePrimary("")
+                    }
+                    M3Button {
+                        visible: page.primaryChoices.length > 1
+                        text: I18n.tr("Identify")
+                        variant: "text"
+                        onClicked: Monitors.identify()
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            visible: page.separatePlacement
+            title: I18n.tr("Separate bar or dock placement")
+            description: I18n.tr("Your existing placement is still in effect. You can make both follow the primary display.")
+            stacked: true
+
+            M3Button {
+                text: I18n.tr("Follow primary display")
+                variant: "tonal"
+                onClicked: {
+                    Monitors.setBarScreen("");
+                    Monitors.setDockScreen("");
+                }
+            }
+        }
+    }
+
+    // TUF Frost Fit 1.0. Only propose modes actually advertised by the output.
+    function fitSuggestion(o, preset) {
+        if (!o || !o.width || !o.height) return null
+        const built = /^(eDP|LVDS|DSI)/.test(o.name)
+        const mm = Math.hypot(o.physicalWidth || 0, o.physicalHeight || 0)
+        const inches = mm / 25.4
+        const tv = preset === "tv" || (preset === "auto" && !built &&
+            (/\b(tv|television|bravia|webos|roku|beyond tv)\b/i.test(o.description) || inches >= 40))
+        let w = o.width, h = o.height
+        const patch = {}
+        // Some televisions advertise cinema 4K before 16:9 UHD. Do not downgrade refresh.
+        if (tv && w === 4096 && h === 2160) {
+            const uhd = (o.modes || []).filter(m => m.w === 3840 && m.h === 2160 && Math.abs(m.hz - o.refresh) < 0.2)
+                .sort((a,b) => Math.abs(a.hz-o.refresh) - Math.abs(b.hz-o.refresh))[0]
+            if (uhd) {
+                w = 3840
+                patch.mode = "3840x2160@" + uhd.hz.toFixed(2)
+            }
+        }
+        const res = w+"x"+h
+        const shortEdge = Math.min(w,h)
+        const dpi = inches >= 8 && inches < 110 ? Math.hypot(w,h)/inches : 0
+        let want = 1
+        if (tv) want = shortEdge >= 2000 ? 2 : shortEdge >= 1400 ? 1.5 : shortEdge >= 1000 ? 1.25 : 1
+        else if (preset !== "native") {
+            if (shortEdge >= 2000) want = built || dpi >= 190 ? 2 : 1.5
+            else if (shortEdge >= 1400) want = built || dpi >= 155 ? 1.5 : dpi >= 115 ? 1.25 : 1
+            else if (shortEdge >= 1050 && (built || dpi >= 130)) want = 1.2
+        }
+        const choices = [1, 1.2, 1.25, 1.5, 1.6, 2]
+            .filter(s => s <= want && (s === 1 || shortEdge/s >= 800) && Math.abs(Monitors.fitScale(res,s)-s)<0.0001)
+        patch.scale = choices[choices.length-1] || 1
+        return {patch, text: Math.round(patch.scale*100)+"%   ·   "+Math.round(w/patch.scale)+" × "+Math.round(h/patch.scale),
+                changed: !!patch.mode || Math.abs(o.scale-patch.scale)>0.001}
+    }
+
+    function tryFit(key,preset) {
+        if (Monitors.onTrial || !page.primaryChoices.some(d=>d.id===key)) return
+        const o = Monitors.output(key)
+        if (!o || Monitors.outputs.filter(v=>v.key===key).length!==1) return
+        const fit = page.fitSuggestion(o,preset)
+        if (fit && fit.changed) Monitors.tryOut(key,fit.patch)
+    }
+
+    SettingCard {
+        objectName: "tuf-fit-card"
+        title: I18n.language === "es" ? "Ajuste por pantalla" : "Display fit"
+        subtitle: I18n.language === "es" ? "Prueba cada tamaño durante 15 segundos. Confirma para recordarlo al reconectar la pantalla." : "Preview each size for 15 seconds. Keep it to reuse it when the display reconnects."
+        visible: page.primaryChoices.length > 0 && Monitors.moduleInstalled
+
+        Repeater {
+            model: page.primaryChoices
+
+            SettingRow {
+                id: fitRow
+
+                required property var modelData
+                property string preset: "auto"
+                readonly property var out: Monitors.output(modelData.id)
+                readonly property var suggestion: page.fitSuggestion(fitRow.out, fitRow.preset)
+                readonly property bool unique: Monitors.outputs.filter(o=>o.key===fitRow.modelData.id).length===1
+                title: fitRow.modelData.label + " · " + fitRow.modelData.name
+                description: !fitRow.unique ? (I18n.language==="es"?"Identificador duplicado":"Duplicate display ID") :
+                    !fitRow.suggestion ? "" : fitRow.suggestion.text + (fitRow.suggestion.patch.mode ? "   ·   UHD 16:9" : "")
+                stacked: true
+
+                Flow {
+                    width: parent.width
+                    spacing: Theme.dp(8)
+
+                    M3Chips {
+                        width: Math.min(parent.width,Theme.dp(242))
+                        current: fitRow.preset
+                        options: [{key:"auto",label:I18n.language==="es"?"Sugerida":"Suggested"},
+                                  {key:"tv",label:"TV"}, {key:"native",label:"100%"}]
+                        onChosen: k => fitRow.preset=k
+                    }
+
+                    M3Button {
+                        enabled: fitRow.unique && !Monitors.onTrial && !!fitRow.suggestion && fitRow.suggestion.changed
+                        variant: enabled ? "filled" : "tonal"
+                        text: fitRow.suggestion && !fitRow.suggestion.changed ? (I18n.language==="es"?"Actual":"Current") :
+                            (I18n.language==="es"?"Probar":"Try size")
+                        onClicked: page.tryFit(fitRow.modelData.id,fitRow.preset)
+                    }
+                }
+            }
+        }
     }
 
     SettingCard {
@@ -508,26 +827,6 @@ Column {
         visible: Monitors.liveCount > 1
 
         SettingRow {
-            title: I18n.tr("Put the shell on")
-            resetKey: "monitorShellScreen"
-            description: I18n.tr("Automatic leaves the choice to Hyprland, which is usually the display you were last on when the shell started. A display picked here is remembered by what it is, so it keeps the shell even if it comes back on another port. Widgets with no display of their own follow it too.")
-            stacked: true
-
-            M3Chips {
-                width: parent.width
-                current: Monitors.shellKey
-                options: [{
-                    "key": "",
-                    "label": I18n.tr("Automatic")
-                }].concat(page.displayChips)
-                onChosen: (k) => {
-                    return Monitors.setShellScreen(k);
-                }
-            }
-
-        }
-
-        SettingRow {
             title: I18n.tr("The bar on its own")
             resetKey: "monitorBarScreen"
             description: I18n.tr("For a bar that belongs on a different display to the dock, or one on every display. Left alone it goes wherever the shell went. With a bar everywhere, notification popups still come out of the shell's own display.")
@@ -582,6 +881,8 @@ Column {
             title: I18n.tr("Workspaces")
             resetKey: "monitorWorkspaces"
             description: {
+                if (Monitors.followsPrimary)
+                    return "The primary display gets workspace 1 and the larger share. With six visible workspaces on two displays, 1–4 follow the primary and 5–6 follow the other display. Pick a number below to switch to manual assignment."
                 if (!Monitors.workspacesSplit)
                     return I18n.tr("Shared: a workspace opens on the display you are on when you switch to it.");
 
@@ -591,9 +892,12 @@ Column {
             stacked: true
 
             M3Segmented {
-                width: Math.min(parent.width, Theme.dp(320))
-                current: Monitors.workspacesSplit ? "split" : "shared"
+                width: parent.width
+                current: Monitors.workspacePrefs.mode
                 options: [{
+                    "key": "primary",
+                    "label": I18n.tr("Primary")
+                }, {
                     "key": "shared",
                     "label": I18n.tr("Shared")
                 }, {

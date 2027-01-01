@@ -17,11 +17,13 @@ ShellRoot {
     property int selected: Math.max(0, profiles.findIndex(p => p.key === state.mode))
     readonly property var profile: profiles[selected]
     property bool archive: false
+    property bool videos: false
+    property var posters: ({})
     property string notice: ""
     property bool failed: false
     property bool busy: false
     readonly property color accent: profile.color
-    readonly property var items: profile.items.filter(r => !!r.archive === archive)
+    readonly property var items: profile.items.filter(r => archive ? r.archive : (!r.archive && r.live === videos))
     property int page: 0
     readonly property int pages: Math.max(1, Math.ceil(items.length / 5))
     function flip(delta) {
@@ -32,6 +34,8 @@ ShellRoot {
             let row = profile.items.find(r => r.n === state.current)
             if (row) {
                 archive = row.archive
+                videos = row.live
+                if (state.poster) posters = Object.assign({}, posters, {[profile.key+row.n]:state.poster})
                 page = Math.max(0, Math.floor(items.indexOf(row) / 5))
             }
         }
@@ -51,6 +55,7 @@ ShellRoot {
         if (busy) return
         selected = i
         archive = false
+        videos = false
         page = 0
         if (state.mode !== profile.key) execute(profile.key)
     }
@@ -170,6 +175,13 @@ ShellRoot {
                 onTap: root.execute("off")
             }
             Row {
+                x: 290; y: 28; spacing: 8
+                Button { label: root.tr("Imágenes","Stills"); active: !root.videos && !root.archive
+                    onTap: { root.archive=false; root.videos=false; root.page=0 } }
+                Button { label: root.tr("Animados","Live"); active: root.videos && !root.archive
+                    onTap: { root.archive=false; root.videos=true; root.page=0 } }
+            }
+            Row {
                 x: 30; y: 94; spacing: 16
                 Repeater {
                     model: root.profiles
@@ -262,7 +274,12 @@ ShellRoot {
                     border.width: 2
                     border.color: chosen ? root.accent : point.containsMouse ? "#c3c5d0" : "#363841"
                     color: "#202127"
-                    Crop {x: 4; y: 4; width: 176; height: 103; url: tile.modelData.url}
+                    Crop {x: 4; y: 4; width: 176; height: 103; url: root.posters[root.profile.key+tile.modelData.n] || tile.modelData.url}
+                    Label {
+                        visible: tile.modelData.ready === false && !root.posters[root.profile.key+tile.modelData.n]
+                        x: 12; y: 12; width: 158; height: 34; color: root.accent
+                        text: root.tr("↓  Descargar HD", "↓  Download HD")
+                    }
                     Rectangle {
                         x: 4; y: 47; width: 176; height: 60
                         gradient: Gradient {
@@ -292,7 +309,7 @@ ShellRoot {
             Label {
                 x: 30; y: 584; width: 958; height: 30; font.pixelSize: 14
                 color: root.failed ? "#ffb09e" : root.notice ? root.accent : "#a6a9b3"
-                text: root.busy ? root.tr("Aplicando…", "Applying…") : root.notice ||
+                text: root.busy ? root.tr("Preparando fondo…", "Preparing wallpaper…") : root.notice ||
                       root.tr("1–4   Cambiar modo      ·      0   Restaurar escritorio      ·      Esc   Cerrar",
                               "1–4   Switch mode      ·      0   Restore desktop      ·      Esc   Close")
             }

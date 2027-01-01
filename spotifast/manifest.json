@@ -17,7 +17,8 @@
   },
   "src/app.rs": {
     "before": "58cc9000d645d822f6fb9741f0ca07b2e46ca3d1c7e8e624e8bee65b433a659a",
-    "after": "4baf304e1d52e996a5546ca66cba005b968bdb4dcf5be3ed273c3979c5adbd1b"
+    "after": "157db36679546a631de3973c7f39156b20f6df5e4d0bb4d23867e78e8658bb80",
+    "previous": "4baf304e1d52e996a5546ca66cba005b968bdb4dcf5be3ed273c3979c5adbd1b"
   },
   "src/settings.rs": {
     "before": "ee87e944554adc9cc9aef48fe70484ab643e86e4424514261929679ba78a3f9e",
@@ -25,7 +26,8 @@
   },
   "src/ui/mod.rs": {
     "before": "75431ee88bdb8115fd72232b2a6edfefe04a9c9ff6fb140742b853916b935391",
-    "after": "1ef7739e312621a65f0428887ec55e655c8ab72fe838ef32ad02185031ecbdc4"
+    "after": "00940d9208d55882a86017b8d32810227a6eb7c1432ea3b1a9605165ade51c2d",
+    "previous": "1ef7739e312621a65f0428887ec55e655c8ab72fe838ef32ad02185031ecbdc4"
   },
   "src/ui/player_bar.rs": {
     "before": "14b4cff3cc2fe1f02882023402e5d89ebae49d36919415fd05a982dc82356c51",
@@ -37,7 +39,8 @@
   },
   "src/ui/settings.rs": {
     "before": "03559247dbbc0b2e09bd4072db0be5f2c38b911d2e2c42e82b26856a7061d559",
-    "after": "829339080044f79ce549786b9eeb152e93ad6fcd90bda59f729f0c0991f212ef"
+    "after": "ddbc6d05e1fc4c6cc34c4f676324e4cc9dae15fb4ed3acc16717199d066a1a98",
+    "previous": "829339080044f79ce549786b9eeb152e93ad6fcd90bda59f729f0c0991f212ef"
   },
   "src/ui/sidebar.rs": {
     "before": "1ffd46d37bab17d406013c4cc97e27160be8257cba4348aa0fc0baf0740d3265",
@@ -49,6 +52,43 @@
   },
   "src/ui/teto.rs": {
     "before": null,
-    "after": "fb4a0dd1548319b823ca72ec8a206eaea0bf5b19fcc8535fec7b9e63c6a5dcbf"
+    "after": "261ab78bda14e6233e54d4d9bd3a3e34bc711433caf2c41806c4ca1116be14a0",
+    "previous": "fb4a0dd1548319b823ca72ec8a206eaea0bf5b19fcc8535fec7b9e63c6a5dcbf"
+  },
+  "assets/frost/miku-2.webp": {
+    "before": null,
+    "after": "57462f7d5c86da13b6cc2fe85e24f374ae547c8ada7ac30597c8324d7db52e6d"
+  },
+  "assets/frost/miku-3.webp": {
+    "before": null,
+    "after": "0dd315b95eb18ba931b2de635003fc7f414ad50508b406b63ecb847f9846e6c8"
+  },
+  "assets/frost/miku.webp": {
+    "before": null,
+    "after": "27289b8571e63097eb79959597b3c010c49b1e26148b4949a501d7ad65753fbe"
+  },
+  "assets/frost/rei-2.webp": {
+    "before": null,
+    "after": "3972638b46c1638ad65587e83eb249d0a34f98a43f6b28b94195d713285ce4df"
+  },
+  "assets/frost/rei-3.webp": {
+    "before": null,
+    "after": "f8e7482e68143d5717e7dce7cf2995c9950c90a94b1877e8af894e3bad465da1"
+  },
+  "assets/frost/rei.webp": {
+    "before": null,
+    "after": "4ec8e46f3dd4718f9f782385cc73d36ef203906d290a705aaa1077288546aa49"
+  },
+  "assets/frost/asuka-2.webp": {
+    "before": null,
+    "after": "f318fa16d85a478d4a33fdad8bac91592fff67872f98228d293e91ba0a47b9be"
+  },
+  "assets/frost/asuka-3.webp": {
+    "before": null,
+    "after": "30e45f5473e1e60c915071e2a53d168b457dfb2252a342a9ffd7d0c15b8c55a2"
+  },
+  "assets/frost/asuka.webp": {
+    "before": null,
+    "after": "7f7eed443a7c97d4dfec34719a8b6dd040d462bda01c265579f60373b8849157"
   }
 }

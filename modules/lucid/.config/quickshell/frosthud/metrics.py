@@ -11,7 +11,7 @@ import struct
 import sys
 import time
 
-APPS = ("com.valvesoftware.Steam", "com.heroicgameslauncher.hgl")
+APPS = ("com.valvesoftware.Steam", "com.heroicgameslauncher.hgl", "com.mojang.Minecraft")
 CLOCK = struct.Struct("<4097Q")
 SECOND = 1_000_000_000
 STREAM = re.compile(r"tuf-frost-frames-(\d+)-[A-Za-z0-9]{6}")
@@ -165,25 +165,59 @@ def cache_dirs():
         Path(os.getenv("XDG_CACHE_HOME") or Path.home()/".cache")]
 
 
-def frames(dirs, now=None, focused=0):
+def focus_ids(pid, proc=Path('/proc')):
+    # Steam pressure-vessel may introduce an intermediate namespace below Flatpak.
+    if not pid:
+        return (), ''
+    info = proc/str(pid)
+    ids = (pid,)
+    for line in text(info/'status').splitlines():
+        if line.startswith("NSpid:"):
+            ids = tuple(int(n) for n in line.split()[1:] if n.isdecimal()) or ids
+            break
+    group = text(info/'cgroup')
+    app = next((a for a in APPS if a in group), '')
+    return ids, app
+
+
+def frames(dirs, now=None, focused=0, app=''):
     # Si hay más de una fuente, preferir el proceso enfocado a un lanzador de fondo.
+    realtime=now is None
     now=now if now is not None else time.monotonic_ns()
+    ids = (focused,) if isinstance(focused, int) else focused
     best=()
+    ambiguous=False
     result={}
     for folder in dirs:
         for path in folder.glob("tuf-frost-frames-*"):
             match=STREAM.fullmatch(path.name)
             if not match:
                 continue
+            if app and app not in folder.parts and ".var" in folder.parts:
+                continue
+            # CLOCK_MONOTONIC restarts at boot. Abandoned files can otherwise
+            # look live for a second at exactly the same uptime the next day.
+            if realtime:
+                try:
+                    if time.time_ns() - path.stat(follow_symlinks=False).st_mtime_ns > now + 2*SECOND:
+                        continue
+                except OSError:
+                    continue
             times=read_samples(path)
             if len(times)<2 or times[-1]>now+SECOND//10 or times[-1]<=now-SECOND:
                 continue
             metrics=summarize(times,max(now,times[-1]))
             if not metrics:
                 continue
-            score=(int(match[1])==focused,metrics["fps"],times[-1])
+            pid = int(match[1])
+            rank = ids.index(pid)+1 if pid in ids else 0
+            if best and rank == best[0] == 0 and any(ids):
+                ambiguous=True
+            score=(rank,metrics["fps"],times[-1])
             if score>best:
-                best,result=score,metrics
+                best,result=score,dict(metrics,framePid=pid,frameSource=folder.parent.name if folder.parent.name in APPS else "local")
+    if ambiguous and not best[0]:
+        return {}
     return result
 
 
@@ -194,7 +228,7 @@ def sample():
     previous=cpu_ticks()
     time.sleep(.12)
     settings={}
-    focused=0
+    focused,app=(),""
     stream="--stream" in sys.argv
     try:
         tick=0
@@ -205,19 +239,14 @@ def sample():
                     break
                 last=data.splitlines()[-1]
                 if last.isdigit():
-                    focused=int(last)
-                    # La aplicación Flatpak puede tener otro PID dentro de su espacio de nombres.
-                    for line in text(Path("/proc")/str(focused)/"status").splitlines():
-                        if line.startswith("NSpid:"):
-                            focused=int(line.split()[-1])
-                            break
+                    focused,app=focus_ids(int(last))
             if tick%4==0:
                 current=cpu_ticks()
                 temp=text(sensor) if sensor else ""
                 settings=dict(cpu=cpu_load(previous,current),ram=ram_used(),
                               cpuTemp=round(int(temp)/1000) if temp.isdecimal() else None,**gpu.read())
                 previous=current
-            print(json.dumps({**settings,**frames(dirs,focused=focused)},allow_nan=False),flush=True)
+            print(json.dumps({**settings,**frames(dirs,focused=focused,app=app)},allow_nan=False),flush=True)
             if "--once" in sys.argv:
                 break
             time.sleep(.25)

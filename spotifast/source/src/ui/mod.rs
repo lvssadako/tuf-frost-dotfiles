@@ -99,7 +99,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         );
     }
-    let scene = if app.lyrics_fullscreen.is_none() { app.settings.teto_scene } else { 0 };
+    let scene = if app.lyrics_fullscreen.is_none() { app.teto.scene_id(app.settings.teto_scene) } else { 0 };
     app.teto.prepare(ui, scene, app.settings.teto_intensity, app.settings.teto_glass, app.palette.dark);
     player_bar::show(app, ui);
     if app.lyrics_fullscreen.is_some() {

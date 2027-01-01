@@ -29,7 +29,7 @@ Item {
         x:tile.inset+4;y:8;radius:8;width:row?160:parent.width-2*x;height:parent.height-16
         color:app.surface
         Image {
-            id:poster
+            id:poster;visible:tile.modelData.platform!=="minecraft"
             anchors.fill:parent
             source:app.url(tile.file)
             asynchronous:true
@@ -39,7 +39,7 @@ Item {
             Behavior on scale { NumberAnimation {duration:180} }
         }
         Rectangle {
-            anchors.fill:parent;visible:poster.status!==Image.Ready || (!tile.row && !tile.modelData.capsule)
+            anchors.fill:parent;visible:tile.modelData.platform!=="minecraft" && (poster.status!==Image.Ready || (!tile.row && !tile.modelData.capsule))
             gradient:Gradient {
                 GradientStop {position:0;color:tile.app.alpha(tile.app.selected,.35)}
                 GradientStop {position:1;color:tile.app.bg}
@@ -48,6 +48,27 @@ Item {
                 width:parent.width-26;anchors.centerIn:parent
                 text:tile.modelData.name;horizontalAlignment:Text.AlignHCenter
                 strong:true;px:tile.row?15:Math.round(23*tile.badgeScale);wrapMode:Text.WordWrap;maximumLineCount:4
+            }
+        }
+        Rectangle {
+            anchors.fill:parent
+            visible:tile.modelData.platform==="minecraft"
+            gradient:Gradient {
+                GradientStop { position:0; color:tile.app.profile?tile.app.selected:tile.app.teto?"#542238":"#244478" }
+                GradientStop { position:1; color:tile.app.bg }
+            }
+            Image {
+                width:Math.min(parent.width*.58,parent.height*.65);height:width
+                anchors.centerIn:parent;anchors.verticalCenterOffset:tile.row?0:-parent.height*.105
+                source:parent.visible?tile.app.url(tile.file):"";fillMode:Image.PreserveAspectFit
+            }
+            Caption {
+                visible:!tile.row;y:parent.height*.635;width:parent.width;height:parent.height*.14
+                horizontalAlignment:Text.AlignHCenter;strong:true;text:"Minecraft";px:Math.round(parent.width*.153)
+            }
+            Caption {
+                visible:!tile.row;y:parent.height*.77;width:parent.width;height:parent.height*.085
+                horizontalAlignment:Text.AlignHCenter;color:tile.app.accent;text:"JAVA EDITION";font.letterSpacing:1;px:Math.round(parent.width*.077)
             }
         }
         Rectangle {
@@ -71,8 +92,8 @@ Item {
     Item {
         visible:row; x:192;width:parent.width-x-26;height:parent.height
         Caption {width:parent.width-240;y:16;text:tile.modelData.name;strong:true;px:23}
-        Caption {width:parent.width-240;y:53;text:tile.app.duration(tile.modelData)+"   ·   "+(tile.modelData.platform==="epic"?"Epic Games":"Steam");color:tile.app.muted;px:16}
-        Caption {anchors.right:parent.right;anchors.rightMargin:42;height:parent.height;text:tile.modelData.installed?"Instalado":tile.modelData.offline?"Sin conexión":tile.modelData.cached?"Caché de Steam":tile.modelData.unavailable?"Revisar en Heroic":tile.modelData.platform==="epic"?"En Epic Games":"En el historial";color:tile.app.muted}
+        Caption {width:parent.width-240;y:53;text:tile.app.duration(tile.modelData)+"   ·   "+(tile.modelData.platform==="minecraft"?"Fabric":tile.modelData.platform==="epic"?"Epic Games":"Steam");color:tile.app.muted;px:16}
+        Caption {anchors.right:parent.right;anchors.rightMargin:42;height:parent.height;text:tile.modelData.installed?"Installed":tile.modelData.offline?"Offline":tile.modelData.cached?"Steam cache":tile.modelData.unavailable?"Check in Heroic":tile.modelData.platform==="epic"?"On Epic Games":"In history";color:tile.app.muted}
         Glyph {anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;name:"chevron_right"}
     }
     MouseArea {

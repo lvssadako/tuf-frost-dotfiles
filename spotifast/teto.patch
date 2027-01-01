@@ -1,7 +1,8 @@
 diff --git a/src/app.rs b/src/app.rs
+index 93dc0cd..8a83a3d 100644
 --- a/src/app.rs
 +++ b/src/app.rs
-@@ -669,6 +669,7 @@
+@@ -669,6 +669,7 @@ pub struct App {
      pub(crate) storage_usage: crate::storage::Usage,
      pub(crate) clearing_audio_cache: bool,
      pub settings: Settings,
@@ -9,7 +10,7 @@ diff --git a/src/app.rs b/src/app.rs
      /// Proxy policy actually handed to network workers. Manual form edits are
      /// drafts until Apply (or Sign in), so unrelated downloads and engine
      /// restarts must not observe them early.
-@@ -1654,6 +1655,7 @@
+@@ -1654,6 +1655,7 @@ impl App {
  
          let palette = settings.fixed_palette().unwrap_or_else(Palette::dark);
          let mut app = Self {
@@ -17,10 +18,37 @@ diff --git a/src/app.rs b/src/app.rs
              custom_themes: theme::Catalog::default(),
              storage_usage: crate::storage::Usage::default(),
              clearing_audio_cache: false,
+@@ -5495,6 +5497,25 @@ impl App {
+     fn tick(&mut self, ctx: &egui::Context) {
+         self.tick_sleep_timer(Instant::now());
+         self.poll_custom_themes(ctx);
++        self.teto.poll_mode(ctx);
++        if let Some(mode) = self.teto.pending_mode {
++            let (palette, skin) = match mode {
++                1 => ("Teto Carmesí.json", Some("Teto 0401.wmz")),
++                2 => ("Frost Miku.json", Some("Frost Miku.wmz")),
++                3 => ("Frost Asuka.json", Some("Frost Asuka.wmz")),
++                4 => ("Frost Rei.json", Some("Frost Rei.wmz")),
++                _ => ("Fuji Glacial.json", None),
++            };
++            if self.custom_themes.find(palette).is_some() {
++                self.teto.pending_mode = None;
++                if self.settings.custom_theme.as_deref() != Some(palette) {
++                    self.actions.push(Action::SetCustomTheme(palette.to_owned()));
++                }
++                if self.settings.skin.as_deref() != skin {
++                    self.actions.push(Action::SetSkin(skin.map(str::to_owned)));
++                }
++            }
++        }
+         self.retry_soloist_when_due(ctx);
+         self.apply_soloist_prefs_when_due(ctx);
+         if self.queued_play.is_some() && self.soloist_waiting() && !self.soloist_recovering() {
 diff --git a/src/settings.rs b/src/settings.rs
+index 63b558e..b1e6e96 100644
 --- a/src/settings.rs
 +++ b/src/settings.rs
-@@ -318,6 +318,10 @@
+@@ -318,6 +318,10 @@ pub struct Settings {
      pub home: HomeSettings,
      /// Tint the interface with the colour of the playing album's art.
      pub accent_from_art: bool,
@@ -31,7 +59,7 @@ diff --git a/src/settings.rs b/src/settings.rs
      /// A spectrum or waveform of the playing song behind the player bar.
      pub player_bar_vis: PlayerBarVis,
      /// Allow clicks on the player bar background to cycle visualizer modes.
-@@ -524,6 +528,9 @@
+@@ -524,6 +528,9 @@ impl Default for Settings {
              theme_pair: crate::theme::ThemePair::default(),
              home: HomeSettings::default(),
              accent_from_art: true,
@@ -42,9 +70,10 @@ diff --git a/src/settings.rs b/src/settings.rs
              player_bar_vis_click: true,
              visualizer_fps: crate::milkdrop::DEFAULT_FPS,
 diff --git a/src/ui/mod.rs b/src/ui/mod.rs
+index 7f32d93..e3b0eee 100644
 --- a/src/ui/mod.rs
 +++ b/src/ui/mod.rs
-@@ -25,6 +25,7 @@
+@@ -25,6 +25,7 @@ pub mod show;
  pub mod sidebar;
  pub mod skin_cards;
  mod soloist;
@@ -52,7 +81,7 @@ diff --git a/src/ui/mod.rs b/src/ui/mod.rs
  pub mod topbar;
  mod update;
  pub mod widgets;
-@@ -74,6 +75,7 @@
+@@ -74,6 +75,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
      }
      #[cfg(feature = "milkdrop")]
      if app.immersive() {
@@ -60,16 +89,16 @@ diff --git a/src/ui/mod.rs b/src/ui/mod.rs
          if lyrics::immersive(app, ui) {
              player_bar::show(app, ui);
          }
-@@ -97,6 +99,8 @@
+@@ -97,6 +99,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
              ),
          );
      }
-+    let scene = if app.lyrics_fullscreen.is_none() { app.settings.teto_scene } else { 0 };
++    let scene = if app.lyrics_fullscreen.is_none() { app.teto.scene_id(app.settings.teto_scene) } else { 0 };
 +    app.teto.prepare(ui, scene, app.settings.teto_intensity, app.settings.teto_glass, app.palette.dark);
      player_bar::show(app, ui);
      if app.lyrics_fullscreen.is_some() {
          lyrics::fullscreen(app, ui);
-@@ -349,6 +353,7 @@
+@@ -349,6 +353,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
          .frame(Frame::new().fill(palette.window))
          .show(ui, |ui| {
              let rect = ui.max_rect();
@@ -77,7 +106,7 @@ diff --git a/src/ui/mod.rs b/src/ui/mod.rs
              let page = app.page().clone();
              let overview = matches!(
                  page,
-@@ -367,6 +372,11 @@
+@@ -367,6 +372,11 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
              // Countdown pages own their hero gradient. The generic artwork wash
              // otherwise leaves an unrelated color band behind the search bar.
              if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
@@ -90,9 +119,10 @@ diff --git a/src/ui/mod.rs b/src/ui/mod.rs
              }
              ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
 diff --git a/src/ui/player_bar.rs b/src/ui/player_bar.rs
+index 5a5b3f9..d719bd2 100644
 --- a/src/ui/player_bar.rs
 +++ b/src/ui/player_bar.rs
-@@ -61,6 +61,7 @@
+@@ -61,6 +61,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
              let now = app.now_playing();
              // The whole bar, margins included, behind everything else.
              let behind = rect.expand2(vec2(16.0, 0.0));
@@ -101,9 +131,10 @@ diff --git a/src/ui/player_bar.rs b/src/ui/player_bar.rs
                  theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
              }
 diff --git a/src/ui/queue.rs b/src/ui/queue.rs
+index b20a278..7e15c3a 100644
 --- a/src/ui/queue.rs
 +++ b/src/ui/queue.rs
-@@ -54,6 +54,7 @@
+@@ -54,6 +54,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
                  .inner_margin(Margin::symmetric(12, 12)),
          );
      let response = panel.show(ui, |ui| {
@@ -112,15 +143,16 @@ diff --git a/src/ui/queue.rs b/src/ui/queue.rs
              ui.ctx(),
              app.show_queue_panel,
 diff --git a/src/ui/settings.rs b/src/ui/settings.rs
+index 9957e44..934160f 100644
 --- a/src/ui/settings.rs
 +++ b/src/ui/settings.rs
-@@ -1325,6 +1325,16 @@
+@@ -1325,6 +1325,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
          ),
          pair_row(fastframe_theme::Base::Light),
          pair_row(fastframe_theme::Base::Dark),
 +        RowText::new(
-+            "Kasane Teto · Fondo",
-+            if app.teto.failed(app.settings.teto_scene) {
++            "Frost Modes · Wallpaper",
++            if app.teto.failed(app.teto.scene_id(app.settings.teto_scene)) {
 +                "No se pudo cargar la imagen. Elige otra escena."
 +            } else {
 +                "Imagen local para la ventana principal. Sin fondo recupera el aspecto original."
@@ -131,20 +163,21 @@ diff --git a/src/ui/settings.rs b/src/ui/settings.rs
      ];
      for index in [8, 9, 10] {
          appearance_rows[index].available &= visualizers;
-@@ -1469,6 +1479,35 @@
+@@ -1469,6 +1479,36 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                      }
                  },
              );
 +            filtered_row(ui, &palette, &needle, &appearance, &appearance_rows[13], |ui| {
-+                let choice = super::teto::choices()
-+                    .find(|(id, _)| *id == app.settings.teto_scene)
-+                    .map_or("Sin fondo", |(_, text)| text);
++                let active = if app.teto.mode > 1 && app.settings.teto_scene == 4 { 1 } else { app.settings.teto_scene };
++                let choice = app.teto.scenes().into_iter()
++                    .find(|(id, _)| *id == active)
++                    .map_or("Off", |(_, text)| text);
 +                egui::ComboBox::from_id_salt("teto-main-wallpaper")
 +                    .selected_text(choice)
 +                    .width(200.0_f32.min(ui.available_width()))
 +                    .show_ui(ui, |ui| {
-+                        for (id, text) in super::teto::choices() {
-+                            let selected = id == app.settings.teto_scene;
++                        for (id, text) in app.teto.scenes().into_iter() {
++                            let selected = id == active;
 +                            if ui.selectable_label(selected, text).clicked() && !selected {
 +                                app.settings.teto_scene = id;
 +                                changed = true;
@@ -168,9 +201,10 @@ diff --git a/src/ui/settings.rs b/src/ui/settings.rs
                  use crate::settings::PlayerBarVis;
                  let choices = [
 diff --git a/src/ui/sidebar.rs b/src/ui/sidebar.rs
+index 63593d2..62524bd 100644
 --- a/src/ui/sidebar.rs
 +++ b/src/ui/sidebar.rs
-@@ -590,6 +590,12 @@
+@@ -590,6 +590,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
              bottom: if expanded_art { 0 } else { 8 },
          }));
      let response = panel.show(ui, |ui| {
@@ -183,76 +217,12 @@ diff --git a/src/ui/sidebar.rs b/src/ui/sidebar.rs
          let art_rect = expanded_art.then(|| expanded_art_rect(ui));
          if let Some(rect) = art_rect.filter(|_| !floating_art) {
              reserve_expanded_art(ui, rect);
-diff --git a/src/ui/teto/layout.rs b/src/ui/teto/layout.rs
-new file mode 100644
---- /dev/null
-+++ b/src/ui/teto/layout.rs
-@@ -0,0 +1,60 @@
-+//! Normalized crop coordinates, independent of the windowing backend.
-+pub(super) fn crop(image: [f32; 2], window: [f32; 2], focus: [f32; 2]) -> [f32; 4] {
-+    if image.into_iter().chain(window).any(|v| !v.is_finite() || v <= 0.0) {
-+        return [0.0, 0.0, 1.0, 1.0];
-+    }
-+    let relative = (window[0] / window[1]) / (image[0] / image[1]);
-+    let width = relative.min(1.0);
-+    let height = relative.recip().min(1.0);
-+    // Keep Teto's eyes away from the left library, even in a tall window.
-+    let x = (focus[0] - width * 0.73).clamp(0.0, 1.0 - width);
-+    let y = (focus[1] - height * 0.40).clamp(0.0, 1.0 - height);
-+    [x, y, x + width, y + height]
-+}
-+
-+// Alpha of the artwork over a solid theme surface, not the alpha of UI text.
-+pub(super) fn opacity(intensity: u8, panel: bool, dark: bool) -> f32 {
-+    let cap = match (panel, dark) {
-+        (false, true) => 0.66,
-+        (false, false) => 0.42,
-+        (true, true) => 0.45,
-+        (true, false) => 0.30,
-+    };
-+    cap * f32::from(intensity.min(100)) / 100.0
-+}
-+
-+#[cfg(test)]
-+mod tests {
-+    use super::*;
-+    #[test]
-+    fn teto_cover_never_stretches_or_loses_focus() {
-+        for (image, eye) in [
-+            ([1921., 819.], [0.755, 0.41]), ([1586., 992.], [0.74, 0.335]),
-+            ([3840., 2400.], [0.404, 0.45]), ([3508., 2480.], [0.50, 0.46])
-+        ] {
-+            for w in [460., 900., 1920., 2560., 4096.] {
-+                for h in [450., 720., 1200., 2160.] {
-+                    let [a,b,c,d] = crop(image, [w,h], eye);
-+                    assert!(a >= 0. && b >= 0. && c <= 1. && d <= 1.);
-+                    assert!(a <= eye[0] && eye[0] <= c && b <= eye[1] && eye[1] <= d);
-+                    let aspect = (c-a)*image[0]/((d-b)*image[1]);
-+                    assert!((aspect - w/h).abs() < 0.0001);
-+                }
-+            }
-+        }
-+    }
-+    #[test]
-+    fn teto_handles_zero_sized_surfaces() {
-+        assert_eq!(crop([500.,300.], [0.,0.], [0.4,0.4]), [0.,0.,1.,1.]);
-+    }
-+    #[test]
-+    fn teto_preserves_readability_limits() {
-+        for i in 0..=255 {
-+            assert!(opacity(i,true,true) <= opacity(i,false,true));
-+            assert!(opacity(i,false,false) <= 0.421);
-+            assert!(opacity(i,false,true) <= 0.661);
-+        }
-+        assert_eq!(opacity(0,false,true),0.);
-+        assert_eq!(opacity(255,true,false),opacity(100,true,false));
-+    }
-+}
 diff --git a/src/ui/teto.rs b/src/ui/teto.rs
 new file mode 100644
+index 0000000..6014b72
 --- /dev/null
 +++ b/src/ui/teto.rs
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,252 @@
 +//! Local artwork for the main window. Nothing is composited over text or covers.
 +mod layout;
 +
@@ -265,13 +235,23 @@ new file mode 100644
 +    focus: [f32; 2],
 +}
 +
-+const SCENES: [Scene; 4] = [
++const SCENES: [Scene; 13] = [
 +    Scene { name: "Estudio · 0401", bytes: include_bytes!("../../assets/teto/Estudio.png"), focus: [0.755, 0.41] },
 +    Scene { name: "Tokio bajo la lluvia", bytes: include_bytes!("../../assets/teto/Tokio.png"), focus: [0.74, 0.335] },
 +    Scene { name: "Luna carmesí", bytes: include_bytes!("../../assets/teto/Luna.jpg"), focus: [0.404, 0.45] },
 +    Scene { name: "Atardecer", bytes: include_bytes!("../../assets/teto/Atardecer.png"), focus: [0.50, 0.46] },
++    Scene { name: "Miku · Coast", bytes: include_bytes!("../../assets/frost/miku.webp"), focus: [0.33, 0.33] },
++    Scene { name: "Miku · Record store", bytes: include_bytes!("../../assets/frost/miku-2.webp"), focus: [0.7, 0.33] },
++    Scene { name: "Miku · Hydrangeas", bytes: include_bytes!("../../assets/frost/miku-3.webp"), focus: [0.66, 0.33] },
++    Scene { name: "Asuka · Dusk", bytes: include_bytes!("../../assets/frost/asuka.webp"), focus: [0.32, 0.33] },
++    Scene { name: "Asuka · Last train", bytes: include_bytes!("../../assets/frost/asuka-2.webp"), focus: [0.69, 0.33] },
++    Scene { name: "Asuka · Reading", bytes: include_bytes!("../../assets/frost/asuka-3.webp"), focus: [0.35, 0.33] },
++    Scene { name: "Rei · Snowfall", bytes: include_bytes!("../../assets/frost/rei.webp"), focus: [0.26, 0.33] },
++    Scene { name: "Rei · Aquarium", bytes: include_bytes!("../../assets/frost/rei-2.webp"), focus: [0.78, 0.33] },
++    Scene { name: "Rei · Meadow", bytes: include_bytes!("../../assets/frost/rei-3.webp"), focus: [0.61, 0.33] },
 +];
 +
++#[cfg(test)]
 +pub(super) fn choices() -> impl Iterator<Item = (u8, &'static str)> {
 +    std::iter::once((0, "Sin fondo")).chain(
 +        SCENES.iter().enumerate().map(|(i,s)| ((i + 1) as u8, s.name))
@@ -317,6 +297,9 @@ new file mode 100644
 +
 +#[derive(Default)]
 +pub(crate) struct Backdrop {
++    watcher: Option<std::sync::mpsc::Receiver<u8>>,
++    pub(crate) pending_mode: Option<u8>,
++    pub(crate) mode: u8,
 +    textures: Option<Pair>,
 +    job: Option<Job>,
 +    failed: Option<u8>,
@@ -327,6 +310,57 @@ new file mode 100644
 +}
 +
 +impl Backdrop {
++    // Watch only the Lucid theme name, never wallpapers or user media.
++    pub(crate) fn poll_mode(&mut self, ctx: &Context) {
++        if cfg!(test) { return; }
++        if self.watcher.is_none() {
++            let Some(home) = std::env::var_os("HOME") else { return };
++            let file = std::path::PathBuf::from(home).join(".cache/current_theme");
++            let (tx, rx) = std::sync::mpsc::channel();
++            let wake = ctx.clone();
++            self.watcher = Some(rx);
++            let _ = thread::Builder::new().name("frost-mode".into()).spawn(move || {
++                let mut last = u8::MAX;
++                loop {
++                    if let Ok(name) = std::fs::read_to_string(&file) {
++                        let mode = match name.trim() {
++                            "tuf-kasane-teto" => 1,
++                            "tuf-miku" => 2,
++                            "tuf-asuka" => 3,
++                            "tuf-rei" => 4,
++                            "" => last,
++                            _ => 0,
++                        };
++                        if last != mode {
++                            if tx.send(mode).is_err() { break; }
++                            last = mode;
++                            wake.request_repaint();
++                        }
++                    }
++                    thread::sleep(Duration::from_millis(950));
++                }
++            });
++        }
++        if let Some(mode) = self.watcher.as_ref().and_then(|r| r.try_iter().last()) {
++            self.pending_mode = Some(mode);
++            self.mode = mode;
++        }
++    }
++
++    pub(crate) fn scene_id(&self, choice: u8) -> u8 {
++        if choice == 0 || self.mode == 0 { return 0 }
++        if self.mode == 1 { return choice.min(4) }
++        5 + 3 * (self.mode - 2) + ((choice - 1) % 3)
++    }
++
++    pub(crate) fn scenes(&self) -> Vec<(u8, &'static str)> {
++        let mut out = vec![(0, "Off")];
++        for n in 1..=if self.mode == 1 { 4 } else { 3 } {
++            if let Some(item) = scene(self.scene_id(n)) { out.push((n, item.name)); }
++        }
++        out
++    }
++
 +    pub(super) fn ready(&self) -> bool {
 +        self.region.is_some()
 +    }
@@ -409,6 +443,18 @@ new file mode 100644
 +mod tests {
 +    use super::*;
 +    #[test]
++    fn frost_profiles() {
++        let mut b = Backdrop::default();
++        for (mode,first) in [0,1,5,8,11].into_iter().enumerate() {
++            b.mode=mode as u8;
++            assert_eq!(b.scene_id(0),0);
++            assert_eq!(b.scene_id(1),first);
++            for (n,_) in b.scenes().into_iter().skip(1) {
++                assert!(scene(b.scene_id(n)).is_some());
++            }
++        }
++    }
++    #[test]
 +    fn teto_images_decode_and_fit() {
 +        assert!(decode(0).is_none() && decode(255).is_none());
 +        for (id, _) in choices().skip(1) {
@@ -427,5 +473,71 @@ new file mode 100644
 +        let data = serde_json::to_string(&prefs).unwrap();
 +        let back: crate::settings::Settings = serde_json::from_str(&data).unwrap();
 +        assert_eq!((back.teto_scene, back.teto_intensity, back.teto_glass), (0,44,85));
++    }
++}
+diff --git a/src/ui/teto/layout.rs b/src/ui/teto/layout.rs
+new file mode 100644
+index 0000000..3fe4946
+--- /dev/null
++++ b/src/ui/teto/layout.rs
+@@ -0,0 +1,60 @@
++//! Normalized crop coordinates, independent of the windowing backend.
++pub(super) fn crop(image: [f32; 2], window: [f32; 2], focus: [f32; 2]) -> [f32; 4] {
++    if image.into_iter().chain(window).any(|v| !v.is_finite() || v <= 0.0) {
++        return [0.0, 0.0, 1.0, 1.0];
++    }
++    let relative = (window[0] / window[1]) / (image[0] / image[1]);
++    let width = relative.min(1.0);
++    let height = relative.recip().min(1.0);
++    // Keep Teto's eyes away from the left library, even in a tall window.
++    let x = (focus[0] - width * 0.73).clamp(0.0, 1.0 - width);
++    let y = (focus[1] - height * 0.40).clamp(0.0, 1.0 - height);
++    [x, y, x + width, y + height]
++}
++
++// Alpha of the artwork over a solid theme surface, not the alpha of UI text.
++pub(super) fn opacity(intensity: u8, panel: bool, dark: bool) -> f32 {
++    let cap = match (panel, dark) {
++        (false, true) => 0.66,
++        (false, false) => 0.42,
++        (true, true) => 0.45,
++        (true, false) => 0.30,
++    };
++    cap * f32::from(intensity.min(100)) / 100.0
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn teto_cover_never_stretches_or_loses_focus() {
++        for (image, eye) in [
++            ([1921., 819.], [0.755, 0.41]), ([1586., 992.], [0.74, 0.335]),
++            ([3840., 2400.], [0.404, 0.45]), ([3508., 2480.], [0.50, 0.46])
++        ] {
++            for w in [460., 900., 1920., 2560., 4096.] {
++                for h in [450., 720., 1200., 2160.] {
++                    let [a,b,c,d] = crop(image, [w,h], eye);
++                    assert!(a >= 0. && b >= 0. && c <= 1. && d <= 1.);
++                    assert!(a <= eye[0] && eye[0] <= c && b <= eye[1] && eye[1] <= d);
++                    let aspect = (c-a)*image[0]/((d-b)*image[1]);
++                    assert!((aspect - w/h).abs() < 0.0001);
++                }
++            }
++        }
++    }
++    #[test]
++    fn teto_handles_zero_sized_surfaces() {
++        assert_eq!(crop([500.,300.], [0.,0.], [0.4,0.4]), [0.,0.,1.,1.]);
++    }
++    #[test]
++    fn teto_preserves_readability_limits() {
++        for i in 0..=255 {
++            assert!(opacity(i,true,true) <= opacity(i,false,true));
++            assert!(opacity(i,false,false) <= 0.421);
++            assert!(opacity(i,false,true) <= 0.661);
++        }
++        assert_eq!(opacity(0,false,true),0.);
++        assert_eq!(opacity(255,true,false),opacity(100,true,false));
 +    }
 +}
