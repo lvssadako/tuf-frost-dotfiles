@@ -1,3 +1,4 @@
+import "FrostProfiles.js" as Profiles
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -8,8 +9,11 @@ Singleton {
 
     property string themeName: "matugen"
     readonly property bool tetoMode: root.themeName === "tuf-kasane-teto"
+    readonly property var frost: Profiles.lookup(themeName)
+    readonly property bool characterMode: tetoMode || frost !== null
+    readonly property url characterArt: frost ? "file://" + Quickshell.env("HOME") + frost.art : ""
     property string tetoFile: ""
-    readonly property string tetoPicture: root.tetoMode && root.tetoFile !== "" ? "file://" + root.tetoFile : ""
+    readonly property string tetoPicture: root.characterMode && root.tetoFile !== "" ? "file://" + root.tetoFile : ""
     FileView {
         path: Quickshell.env("HOME") + "/.cache/current_wallpaper"
         watchChanges: true
@@ -192,7 +196,7 @@ Singleton {
     readonly property color mHighest: root.tetoMode ? "#523049" : root.surface(root.cHighest, root._toneShift)
     readonly property color mBright: root.surface(root.cSurfaceBright, root._toneShift)
 
-    readonly property color bg: root.alpha(root.mContainer, root.tetoMode ? 0.80 : 1 - root.blurAmount * 0.85)
+    readonly property color bg: root.alpha(root.mContainer, root.characterMode ? 0.80 : 1 - root.blurAmount * 0.85)
     readonly property color bgTransparent: root.alpha(root.bg, 0)
     readonly property color bgOpaque: root.mContainer
     readonly property color bgSunken: root.mLow
@@ -694,7 +698,7 @@ Singleton {
     }
 
     function withBlur(c) {
-        return root.alpha(c, root.tetoMode ? 0.84 : 1 - root.blurAmount * 0.85);
+        return root.alpha(c, root.characterMode ? 0.84 : 1 - root.blurAmount * 0.85);
     }
 
     FontLoader {
