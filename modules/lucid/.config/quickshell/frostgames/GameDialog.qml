@@ -25,25 +25,25 @@ FocusScope {
                 height:50;width:parent.width
                 Caption {
                     height:50;px:28;strong:true;width:parent.width-58
-                    text:({game:"Organizar juego",shelf:"Colección",settings:"Ajustes",disks:"Unidades de juegos",collections:"Colecciones",performance:"Rendimiento"})[kind] || ""
+                    text:({game:"Organize game",shelf:"Collection",settings:"Settings",disks:"Game drives",collections:"Collections",performance:"Performance"})[kind] || ""
                 }
-                Action {anchors.right:parent.right;width:46;glyph:"close";hint:"Cerrar";onClicked:panel.close()}
+                Action {anchors.right:parent.right;width:46;glyph:"close";hint:"Close";onClicked:panel.close()}
             }
             Caption {
                 width:parent.width;color:app.muted;wrapMode:Text.Wrap;lineHeight:1.19
-                text:(kind==="game" || kind==="shelf")?(g.name || ""):kind==="disks"?app.missing.join(", ")+"\n"+(app.mountable.length?"Unidad USB detectada. Al montarla se actualizará la biblioteca.":"Conecta o monta la unidad y actualiza la biblioteca."):kind==="settings"?"Tema de Lucid · "+(app.teto?"Kasane Teto":"Fuji")+"\nSe leen Steam y Epic Games desde sus datos locales. Actualiza Epic Games en Heroic y pulsa F5. Los favoritos y las colecciones se guardan en este equipo.":kind==="performance"?"Compatibilidad en "+(g.platform==="epic"?"Heroic":"Steam")+" · "+g.compatibility+"\n"+(panel.live?"Modo actual de TUF Frost · "+app.frost.title+"\nEl cambio de modo se aplica al escritorio completo.":"El centro de control de TUF Frost no está activo."): "Elige una colección. Asigna juegos con el botón ••• de su ficha."
+                text:(kind==="game" || kind==="shelf")?(g.name || ""):kind==="disks"?app.missing.join(", ")+"\n"+(app.mountable.length?"USB drive detected. Mount it to refresh the library.":"Connect or mount the drive and refresh the library."):kind==="settings"?"Lucid theme · "+(app.profile?app.profile.name:app.teto?"Kasane Teto":"Fuji")+"\nSteam, Epic Games and Minecraft use local data. Sync Epic Games in Heroic and press F5. Favorites and collections are saved on this computer.":kind==="performance"?"Compatibility in "+(g.platform==="minecraft"?"Minecraft":g.platform==="epic"?"Heroic":"Steam")+" · "+g.compatibility+"\n"+(panel.live?"Current TUF Frost mode · "+app.frost.title+"\nChanging modes affects the entire desktop.":"TUF Frost Control Center is offline."): "Choose a collection. Use ••• in game details to add games."
             }
             Repeater {
                 model:kind==="disks"?app.mountable:[]
                 Action {
                     required property string modelData
-                    text:"Montar "+modelData;glyph:"hard_drive";paint:app.accent;ink:app.bg;strong:true
+                    text:"Mount "+modelData;glyph:"hard_drive";paint:app.accent;ink:app.bg;strong:true
                     onClicked:{app.run(["mount",modelData]);panel.close()}
                 }
             }
             Action {
                 visible:kind==="game";width:parent.width;alignLeft:true
-                text:g.pending?"Quitar de pendientes":"Marcar como pendiente"
+                text:g.pending?"Remove from backlog":"Add to backlog"
                 glyph:g.pending?"check":"schedule";paint:app.selected
                 onClicked:{app.change("pending");panel.close()}
             }
@@ -52,12 +52,12 @@ FocusScope {
                 Component.onCompleted:if(panel.kind==="shelf")forceActiveFocus()
                 width:parent.width;height:58
                 padding:15;font.pixelSize:20;color:"white";maximumLength:42;placeholderTextColor:app.muted
-                text:g.shelf || "";placeholderText:"Nombre de colección · vacío para quitar"
+                text:g.shelf || "";placeholderText:"Collection name · leave blank to remove"
                 background:Rectangle {color:app.bg;radius:14;border.color:app.rim}
                 onAccepted:{app.change("shelf",text,g);panel.close()}
             }
             Action {
-                visible:kind==="game" || kind==="shelf";text:"Guardar colección";paint:app.accent;ink:app.bg;strong:true
+                visible:kind==="game" || kind==="shelf";text:"Save collection";paint:app.accent;ink:app.bg;strong:true
                 onClicked:{app.change("shelf",input.text,g);panel.close()}
             }
             ListView {
@@ -65,7 +65,7 @@ FocusScope {
                 model:[""].concat(app.collections)
                 delegate:Action {
                     required property string modelData
-                    text:modelData || "Todas";alignLeft:true;width:ListView.view.width;height:56
+                    text:modelData || "All";alignLeft:true;width:ListView.view.width;height:56
                     paint:app.collection===modelData?app.selected:"transparent"
                     onClicked:{app.collection=modelData;panel.close()}
                 }
@@ -73,7 +73,7 @@ FocusScope {
             Row {
                 visible:kind==="performance" && panel.live;spacing:14
                 Repeater {
-                    model:[["game","Modo juego"],["auto","Automático"]]
+                    model:[["game","Game mode"],["auto","Automatic"]]
                     Action {
                         required property var modelData
                         text:modelData[1];paint:app.selected
@@ -85,15 +85,15 @@ FocusScope {
                 }
             }
             Action {
-                visible:kind==="performance" || kind==="game";glyph:"open_in_new";text:g.platform==="epic"?"Abrir Heroic":"Abrir Steam"
+                visible:kind==="performance" || kind==="game";glyph:"open_in_new";text:g.platform==="minecraft"?"Open Launcher":g.platform==="epic"?"Open Heroic":"Open Steam"
                 paint:app.selected;onClicked:{app.run(["open",g.id]);panel.close()}
             }
             Action {
-                visible:kind==="settings";glyph:"fullscreen";text:"Maximizar o restaurar · Ctrl+Shift+M";paint:app.selected
+                visible:kind==="settings";glyph:"fullscreen";text:"Maximize or restore · Ctrl+Shift+M";paint:app.selected
                 onClicked:{panel.Window.window.toggleSize();panel.close()}
             }
             Action {
-                visible:kind==="settings" || kind==="disks";glyph:"refresh";text:"Actualizar biblioteca · F5";paint:app.selected
+                visible:kind==="settings" || kind==="disks";glyph:"refresh";text:"Refresh library · F5";paint:app.selected
                 onClicked:{app.scan();panel.close()}
             }
         }
